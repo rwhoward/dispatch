@@ -196,7 +196,7 @@ Tested on Claude Code 2.1.317 on Windows, in throwaway repos with a stub `gh` an
 ## Limits
 
 - It runs on your machine, so work stops when the session ends or the machine sleeps. Starting the router again picks it back up.
-- While a PR is in review, the router wakes about every nine minutes to check it, which costs tokens even when nothing changed. If reviews will take days, stop the router and start it again later.
+- While a PR is in review, the router wakes about every nine minutes to check it, which costs tokens even when nothing changed. If reviews will take days, stop the router and start it again later. PRs the reviewer handed to a person don't keep it waking: once only those are left, it stops checking until you next talk to it.
 - A worker gets three rounds of fixes for gaps, checker failures, reviewer findings, and failed CI before the ticket is marked blocked. The count starts over when the router restarts.
 - The watchdog watches for file activity. A long test run that changes no files can get flagged, and the router then just asks that worker for its status.
 - On ADO, only tags change. The work item's State doesn't move, so board columns don't follow the ticket until its PR completes.
