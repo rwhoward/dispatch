@@ -32,9 +32,10 @@ Whenever a worker, merger, checker, or reviewer is running, or a ticket is in re
 
 For each queued ticket, in order:
 
-1. Run `blockers`. Hold the ticket if any blocker is still open.
-2. If it's `factory-ready`, make sure the ticket has a branch before you mark it, so a restart can always find a `factory-building` ticket's branch. If `git branch --list --format='%(refname:short)' "<branchPrefix><id>-*"` prints nothing, run `git fetch origin <baseBranch>` and then `git branch <branchPrefix><id>-<short-slug> origin/<baseBranch>`, with the slug taken from the title. Then run `set-status <id> factory-ready factory-building`. A ticket you're resuming is already `factory-building` and has its branch.
-3. Start a `factory:worker` in the background. Its prompt is `Build ticket <id>.` followed by any decisions the user has already made about it. When resuming, first free the old worktree (see Reaching a worker), then add `An earlier worker was interrupted. Continue from its branch.`
+1. Run `show <id>`. If it has no Eval, it's a rough ticket that was marked ready before it was refined. Tell the user once that it needs `/factory:write-tickets <id>` first, and leave it.
+2. Run `blockers`. Hold the ticket if any blocker is still open.
+3. If it's `factory-ready`, make sure the ticket has a branch before you mark it, so a restart can always find a `factory-building` ticket's branch. If `git branch --list --format='%(refname:short)' "<branchPrefix><id>-*"` prints nothing, run `git fetch origin <baseBranch>` and then `git branch <branchPrefix><id>-<short-slug> origin/<baseBranch>`, with the slug taken from the title. Then run `set-status <id> factory-ready factory-building`. A ticket you're resuming is already `factory-building` and has its branch.
+4. Start a `factory:worker` in the background. Its prompt is `Build ticket <id>.` followed by any decisions the user has already made about it. When resuming, first free the old worktree (see Reaching a worker), then add `An earlier worker was interrupted. Continue from its branch.`
 
 Run at most `maxWorkers` workers at once. Queue the rest.
 

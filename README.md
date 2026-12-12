@@ -82,11 +82,21 @@ It detects what it can, writes `.claude/factory.json`, checks that `gh` or `az` 
 
 ## Use it
 
-1. Write tickets. It reads the code, asks about every open decision, and creates tickets as `factory-draft`:
+1. Write tickets. It reads the code, asks about every open decision, and creates tickets as `factory-draft`. Or sketch a whole roadmap first as rough tickets, and refine each one when you want it built:
 
    ```text
    /factory:write-tickets <what to build, or a path to a PRD>
    ```
+
+   ```text
+   /factory:write-tickets backlog <the roadmap, or a path to it>
+   ```
+
+   ```text
+   /factory:write-tickets <ticket id to refine>
+   ```
+
+   Rough tickets have no Eval, and the router won't build a ticket without one.
 
 2. Review the tickets and set `factory-ready` on the ones you want built.
 

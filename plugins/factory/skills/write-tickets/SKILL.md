@@ -1,16 +1,24 @@
 ---
 name: write-tickets
-description: Use when turning a feature idea, PRD, or bug list into factory tickets that a worker can build without asking questions.
-argument-hint: <what to build, or a path to a PRD>
+description: Use when turning a feature idea, PRD, bug list, or roadmap into factory tickets, or when refining a rough ticket until a worker can build it without asking questions.
+argument-hint: <what to build or a path to a PRD> | backlog <roadmap or path> | <ticket id to refine>
 ---
 
 # Write Tickets
 
-Workers can't ask questions, so a ticket has to answer them in advance. Every ticket must pass this test: someone who has never spoken to the user could build it and prove it's done.
+Workers can't ask questions, so a ticket has to answer them in advance. Every finished ticket must pass this test: someone who has never spoken to the user could build it and prove it's done.
 
 Request: $ARGUMENTS
 
-## Steps
+## Pick the mode
+
+- **Backlog**, when the request starts with `backlog`: sketch a roadmap as rough tickets, without settling their details yet.
+- **Refine**, when the request names existing tickets, such as `#17` or `17 18`: turn rough tickets into finished ones.
+- **Write**, for anything else: go from an idea or PRD straight to finished tickets.
+
+Rough and finished tickets both carry `factory-draft`. A rough ticket has no Eval, and the router won't build a ticket without one, so a rough ticket can't be built by mistake.
+
+## Write
 
 1. Read `${CLAUDE_PLUGIN_ROOT}/skills/tracker/SKILL.md` and load the adapters it names.
 2. Read the request and the code it affects, so you ask only what the code can't answer.
@@ -19,6 +27,26 @@ Request: $ARGUMENTS
 5. Show the user the ticket titles and what each waits on, and adjust until they agree.
 6. Run `create` for each ticket, in dependency order, then `add-blocker` for each dependency.
 7. List the tickets with links. Tell the user they're in `factory-draft`, and that setting `factory-ready` on a ticket is what lets the router build it. Leave that step to them.
+
+## Backlog
+
+The aim is a list the user can see, order, and pick from. Settle no details yet: ask only what you need to split the work sensibly.
+
+1. Read the tracker skill and adapters, as in Write.
+2. Read the roadmap and skim the code, so each ticket names the area it touches. Run `list factory-draft` and `list factory-ready`, and leave out anything an open ticket already covers.
+3. Split the roadmap into tickets of one reviewable PR each. Where an item is too vague to split, make it one rough ticket and say so in its Open questions.
+4. Show the user the titles, grouped the way the roadmap groups them, with what each waits on. Adjust until they agree.
+5. Run `create-rough` for each, in dependency order, then `add-blocker` for each dependency.
+6. List the tickets with links, and tell the user to refine the ones they want built next with `/factory:write-tickets <id>`.
+
+## Refine
+
+1. Read the tracker skill and adapters, as in Write, then run `show <id>` for each ticket named.
+2. Read the code the ticket affects.
+3. Ask about every open question the ticket lists, and every other open decision, as in Write step 4.
+4. If the work turns out to be more than one PR, split it: the named ticket becomes the first, and `create` makes the rest. Agree the split with the user first.
+5. Write the finished ticket in the ticket format, keeping its title unless the user agrees a better one, and save it with `edit-body`. Move anything the rough ticket said that still matters into the right section.
+6. List what you refined with links, and remind the user that setting `factory-ready` is theirs to do.
 
 ## What each section holds
 
@@ -34,6 +62,8 @@ Request: $ARGUMENTS
 | Edge cases | What could go wrong, and the expected behavior |
 | Done means | The final state, in a sentence |
 
+A rough ticket holds only a Goal, the areas it Touches as far as you can tell, its Open questions, and where in the roadmap it came from.
+
 ## Writing checks
 
 A check states an action and a result that anyone can verify.
@@ -43,4 +73,4 @@ A check states an action and a result that anyone can verify.
 - [ ] Submitting the form with an empty email shows "Email is required" and sends no request
 ```
 
-If you can't write the check, the requirement isn't clear yet. Go back to step 4.
+If you can't write the check, the requirement isn't clear yet. Go back and ask.

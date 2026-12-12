@@ -59,6 +59,20 @@ Every ticket has these sections. On ADO the Eval part goes in the field named by
 ### Done means
 ```
 
+### Rough tickets
+
+A rough ticket is a roadmap item that hasn't been refined yet. It carries `factory-draft` like any draft, and has this instead of the format above. It has no Eval, which is how agents tell it apart: the router never builds a ticket without an Eval.
+
+```markdown
+## Rough
+### Goal
+### Touches
+### Open questions
+### Source
+```
+
+`/factory:write-tickets <id>` refines it into the full format with `edit-body`.
+
 ## Operations
 
 Each adapter defines these. Use the adapter's commands exactly.
@@ -69,6 +83,8 @@ Each adapter defines these. Use the adapter's commands exactly.
 | `show <id>` | Title, PRD, Eval, status |
 | `blockers <id>` | Ticket IDs this one waits on, and whether each is closed |
 | `create` | New ticket with PRD, Eval, and `factory-draft` |
+| `create-rough` | New rough ticket with `factory-draft` |
+| `edit-body <id> <file>` | Replaces the ticket's PRD and Eval with the file's, as refining does |
 | `add-blocker <id> <blocker-id>` | Records that `<id>` waits on `<blocker-id>` |
 | `add-decision <id> <text>` | Adds a person's decision to the ticket's Decisions section |
 | `set-status <id> <old> <new>` | Replaces one status marker with another |
