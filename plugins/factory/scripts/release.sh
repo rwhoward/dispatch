@@ -4,13 +4,15 @@
 #   release.sh <worktree-path>...
 #
 # Commits anything left in the worktree as work in progress, removes the
-# worktree, and keeps its factory/ branch. A new worker then switches to that
+# worktree, and keeps its ticket branch. A new worker then switches to that
 # branch from its own worktree. A merge, cherry-pick, or revert left half done
 # is aborted first, and unresolved conflicts or a rebase in progress are
 # refused, so conflict markers never get committed. Only touches paths under
-# .claude/worktrees/ that are on a factory/ branch.
+# .claude/worktrees/ that are on a ticket branch, meaning one that starts with
+# branchPrefix from .claude/factory.json (factory/ by default).
 set -u
 . "$(dirname "$0")/worktree-lib.sh"
+prefix=$(factory_branch_prefix)
 
 status=0
 refuse() { # path, reason
@@ -31,9 +33,9 @@ for path in "$@"; do
   fi
   branch=$(git -C "$path" branch --show-current 2>/dev/null)
   case "$branch" in
-    factory/*) ;;
+    "$prefix"*) ;;
     *)
-      refuse "$path" "not on a factory/ branch"
+      refuse "$path" "not on a $prefix branch"
       continue
       ;;
   esac

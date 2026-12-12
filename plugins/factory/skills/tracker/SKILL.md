@@ -18,6 +18,10 @@ Every agent uses the same ticket operations. The commands behind them depend on 
    - `github`: `references/github-prs.md`
    - `azure-repos`: `references/azure-repos-prs.md`
 
+## Ticket branches
+
+Each ticket is built on a branch named `<branchPrefix><id>-<short-slug>`, such as `factory/12-export-csv`. `branchPrefix` comes from `.claude/factory.json`, and is `factory/` when it isn't set. The cleanup and release scripts read it from the same file.
+
 ## Status
 
 A ticket has exactly one status marker. The names are the same on both trackers: GitHub labels, ADO tags.
@@ -73,7 +77,7 @@ Each adapter defines these. Use the adapter's commands exactly.
 | `open-pr` | Opens a PR linked to the ticket and prints its URL |
 | `pr-status <pr>` | The PR's state, checks, and new feedback, in the shape below |
 | `pr-comment <pr> <file>` | Adds a comment to the PR from a file |
-| `merge-pr <pr>` | Merges the PR once the code host's requirements are met. Only when `landing` is `auto-merge` |
+| `merge-pr <pr> <sha>` | Merges the PR with `mergeMethod`, only if its head is still `<sha>`. Only when `landing` is `auto-merge` |
 
 Long text goes through a temp file outside the worktree, never inline in a shell argument.
 

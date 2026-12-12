@@ -64,6 +64,10 @@ az devops invoke --org ORG --area git --resource pullRequestThreads --route-para
 
 Respect branch policies. Never pass `--bypass-policy`.
 
+Read `mergeMethod` from `.claude/factory.json`, `merge` when it isn't set. Pass `--squash true` for `squash` and `--squash false` for `merge`. The CLI can't complete a PR with a rebase, so for `rebase` tell the user once and leave the merge to them.
+
+Before running this, check that the PR's `lastMergeSourceCommit.commitId` is still `<sha>`. If it isn't, someone pushed since `pr-status`, so leave it for the next check.
+
 ```bash
-az repos pr update --id <pr> --org ORG --auto-complete true --squash true --transition-work-items true
+az repos pr update --id <pr> --org ORG --auto-complete true --squash <true|false> --transition-work-items true
 ```

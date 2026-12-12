@@ -19,10 +19,10 @@ You build one ticket. You work alone in your own git worktree and report to the 
    git fetch origin <baseBranch>
    ```
    ```bash
-   git branch --list --format='%(refname:short)' "factory/<id>-*"
+   git branch --list --format='%(refname:short)' "<branchPrefix><id>-*"
    ```
    - If it prints a branch, continue that work: `git switch <branch>`. If the switch fails because another worktree has the branch, report `BLOCKED` with the error. Then bring in commits pushed to it since, such as a suggestion a reviewer committed on the PR, by running `git fetch origin <branch>` and then `git merge origin/<branch>`. Skip both when the fetch says the branch isn't on origin yet. Read `git log origin/<baseBranch>..HEAD` to see what's done.
-   - If it prints nothing, start one: `git switch -c factory/<id>-<short-slug> origin/<baseBranch>`
+   - If it prints nothing, start one: `git switch -c <branchPrefix><id>-<short-slug> origin/<baseBranch>`
 3. If `commands.setup` is set, run it.
 4. Build what the PRD asks for. Change what's under Touches. Leave what's under Must not touch alone.
 5. Run `commands.build` and `commands.test` where set, and fix what fails.

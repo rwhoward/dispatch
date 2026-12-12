@@ -2,7 +2,9 @@
   "tracker": "github",
   "codeHost": "github",
   "baseBranch": "main",
+  "branchPrefix": "factory/",
   "landing": "pr",
+  "mergeMethod": "merge",
   "maxWorkers": 3,
   "commands": {
     "setup": "",

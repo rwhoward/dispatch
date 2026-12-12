@@ -17,3 +17,12 @@ remove_worktree() {
   git branch -D "worktree-$(basename "$1")" > /dev/null 2>&1
   return 0
 }
+
+# Prints the ticket branch prefix: branchPrefix from .claude/factory.json in the
+# current repo, or factory/ when that isn't set.
+factory_branch_prefix() {
+  local config prefix
+  config="$(git rev-parse --show-toplevel 2>/dev/null)/.claude/factory.json"
+  prefix=$(sed -n 's/.*"branchPrefix"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$config" 2>/dev/null | head -n 1)
+  echo "${prefix:-factory/}"
+}

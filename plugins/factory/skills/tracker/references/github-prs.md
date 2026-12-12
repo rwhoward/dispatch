@@ -73,8 +73,13 @@ gh pr comment <pr> --body-file <file>
 
 ## merge-pr
 
-`--auto` lets branch protection still apply: GitHub merges once the required checks and reviews pass. If the repo doesn't allow auto-merge and the PR can't merge yet, this fails, and the router leaves the merge to a person.
+`<mergeMethod>` is `mergeMethod` from `.claude/factory.json`, and `merge` when it isn't set:
+
+- `merge` makes a merge commit. GitHub always makes one for this method, even when the branch could fast-forward.
+- `squash` and `rebase` do what they say, if the repo allows them.
+
+`--match-head-commit` refuses the merge if anyone pushed after `pr-status` read `HEAD`, so only what was checked lands. The router only calls this once the PR's checks have passed. Branch protection still applies: if a required check or review is missing, this fails rather than bypassing it, and the router leaves the merge to a person.
 
 ```bash
-gh pr merge <pr> --squash --auto
+gh pr merge <pr> --<mergeMethod> --match-head-commit <sha>
 ```

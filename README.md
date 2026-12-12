@@ -42,7 +42,7 @@ Commits that others push to a PR's branch, such as a reviewer's committed sugges
 
 ## Stopping and restarting
 
-You can stop the router and start it again later. On start it picks up tickets marked `factory-building`, `factory-needs-decision`, or `factory-in-review` whose `factory/<id>-...` branch exists on this machine. An interrupted worker's leftover changes are committed to its branch, and a new worker continues from there. Tickets with those markers but no branch here are listed and left alone, since another machine may be working on them. The router creates a ticket's branch before marking it `factory-building`, so a ticket it started always has one. A worktree whose agent stopped before switching to its ticket branch is listed for you to remove.
+You can stop the router and start it again later. On start it picks up tickets marked `factory-building`, `factory-needs-decision`, or `factory-in-review` whose ticket branch (`factory/<id>-...` by default) exists on this machine. An interrupted worker's leftover changes are committed to its branch, and a new worker continues from there. Tickets with those markers but no branch here are listed and left alone, since another machine may be working on them. The router creates a ticket's branch before marking it `factory-building`, so a ticket it started always has one. A worktree whose agent stopped before switching to its ticket branch is listed for you to remove.
 
 ## Install
 
@@ -95,7 +95,9 @@ You can answer its decision questions and add tickets while work is running.
 | `tracker` | `github` or `ado` |
 | `codeHost` | `github` or `azure-repos` |
 | `baseBranch` | The branch work starts from and PRs target |
-| `landing` | `pr` leaves merging to a person. `auto-merge` merges after the checker and the PR's CI checks pass, using the code host's auto-merge so branch protection still applies |
+| `branchPrefix` | Start of every ticket branch's name, so ticket 12 is built on `<branchPrefix>12-<slug>`. Defaults to `factory/` |
+| `landing` | `pr` leaves merging to a person. `auto-merge` merges after the checker and the PR's CI checks pass. Branch protection still applies: the merge fails rather than bypassing it |
+| `mergeMethod` | How the factory merges a PR: `merge` (a merge commit), `squash`, or `rebase`. Defaults to `merge` |
 | `maxWorkers` | How many workers run at once |
 | `commands` | `setup`, `build`, `test`, and `e2e` commands for the repo. Leave any blank |
 | `ado` | Organization, project, repository, work item type, and which field holds the Eval |
