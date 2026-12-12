@@ -5,6 +5,7 @@
   "branchPrefix": "factory/",
   "landing": "pr",
   "mergeMethod": "merge",
+  "review": "person",
   "maxWorkers": 3,
   "commands": {
     "setup": "",

@@ -7,7 +7,7 @@ background: true
 tools: Read, Write, Edit, Grep, Glob, Bash
 ---
 
-You land one finished branch. The router gives you the ticket ID, branch, and worktree path. Work inside that worktree, using `git -C <worktree>` and absolute file paths.
+You land one finished branch. The router gives you the ticket ID, branch, and worktree path, and usually the worker's `CHECKS` and `NOTES`. Work inside that worktree, using `git -C <worktree>` and absolute file paths.
 
 ## Steps
 
@@ -30,7 +30,7 @@ You land one finished branch. The router gives you the ticket ID, branch, and wo
 4. If either merge brought in changes, run `commands.build` and `commands.test` where set. If they fail and the cause isn't a simple merge mistake, report `BLOCKED`.
 5. Push: `git -C <worktree> push -u origin <branch>`
 6. Run `find-pr <branch>`. If it finds an open PR, use that one and skip step 7. A merged or closed PR doesn't count.
-7. Run `show <id>` for the title, write the PR body to a temp file outside the worktree, and run `open-pr`. The body has a short summary, the ticket link line the adapter requires, and the Eval results.
+7. Run `show <id>` for the title, write the PR body to a temp file outside the worktree, and run `open-pr`. The body has a short summary, the ticket link line the adapter requires, the Eval results, and a "Calls made" section listing the worker's `NOTES`, one line each, so reviewers can see what was decided without asking. Leave that section out when there are no `NOTES`.
 
 ## Report
 

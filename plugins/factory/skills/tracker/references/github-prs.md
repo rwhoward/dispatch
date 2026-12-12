@@ -41,18 +41,24 @@ gh pr checks <pr> --json name,bucket --jq '.[] | select(.bucket == "fail" or .bu
 gh api "repos/{owner}/{repo}/issues/<pr>/comments" --paginate --jq '.[] | select(.body | contains("factory-handled")) | .user.login as $who | .body | capture("factory-handled time=(?<time>[^ ]+) sha=(?<sha>[0-9a-f]+)") | "\($who)\t\(.time) \(.sha)"'
 ```
 
-`FEEDBACK`, from review summaries, inline comments, and PR comments. Replace `<since>` with `HANDLED`'s time, or `1970-01-01T00:00:00Z` when it's `none`. Keep only the items whose author has write access. Approvals are left out, since an approval asks for nothing.
+`AGENT_REVIEW` and `ESCALATED`, from the factory review markers. It prints one line per review, oldest first: the author, a tab, then `<verdict> <sha>`. Keep only the lines whose author has write access. `AGENT_REVIEW` is the last of them, or `none`. `ESCALATED` is `yes` if any of them says `ESCALATE`:
 
 ```bash
-gh api "repos/{owner}/{repo}/pulls/<pr>/reviews" --paginate --jq '.[] | select(.submitted_at > "<since>") | select(.state == "CHANGES_REQUESTED" or (.state == "COMMENTED" and (.body // "") != "")) | {time: .submitted_at, author: .user.login, state, body}'
+gh api "repos/{owner}/{repo}/pulls/<pr>/reviews" --paginate --jq '.[] | select(.body | contains("factory-review")) | .user.login as $who | .body | capture("factory-review verdict=(?<verdict>[A-Z]+) sha=(?<sha>[0-9a-f]+)") | "\($who)\t\(.verdict) \(.sha)"'
+```
+
+`FEEDBACK`, from review summaries, inline comments, and PR comments. Replace `<since>` with `HANDLED`'s time, or `1970-01-01T00:00:00Z` when it's `none`. Keep only the items whose author has write access. Approvals are left out, since an approval asks for nothing, and so is everything the factory posted itself.
+
+```bash
+gh api "repos/{owner}/{repo}/pulls/<pr>/reviews" --paginate --jq '.[] | select(.submitted_at > "<since>") | select(.body // "" | contains("<!-- factory-") | not) | select(.state == "CHANGES_REQUESTED" or (.state == "COMMENTED" and (.body // "") != "")) | {time: .submitted_at, author: .user.login, state, body}'
 ```
 
 ```bash
-gh api "repos/{owner}/{repo}/pulls/<pr>/comments" --paginate --jq '.[] | select(.created_at > "<since>") | {time: .created_at, author: .user.login, where: "\(.path):\(.line // .original_line)", body}'
+gh api "repos/{owner}/{repo}/pulls/<pr>/comments" --paginate --jq '.[] | select(.created_at > "<since>") | select(.body | contains("<!-- factory-") | not) | {time: .created_at, author: .user.login, where: "\(.path):\(.line // .original_line)", body}'
 ```
 
 ```bash
-gh api "repos/{owner}/{repo}/issues/<pr>/comments" --paginate --jq '.[] | select(.created_at > "<since>") | select(.body | contains("factory-handled") | not) | {time: .created_at, author: .user.login, body}'
+gh api "repos/{owner}/{repo}/issues/<pr>/comments" --paginate --jq '.[] | select(.created_at > "<since>") | select(.body | contains("<!-- factory-") | not) | {time: .created_at, author: .user.login, body}'
 ```
 
 ### Write access
@@ -69,6 +75,22 @@ The author has write access when this prints `admin` or `write`. Maintainers sho
 
 ```bash
 gh pr comment <pr> --body-file <file>
+```
+
+## pr-review
+
+A comment review, because GitHub refuses approve and request-changes reviews from the PR's own author, and the factory opens PRs as the person's account.
+
+```bash
+gh pr review <pr> --comment --body-file <file>
+```
+
+## last-review
+
+Prints the body of every factory review, oldest first. Each one ends with its marker line, so the newest is the text after the second-to-last marker. Check its author has write access, as for `AGENT_REVIEW`.
+
+```bash
+gh api "repos/{owner}/{repo}/pulls/<pr>/reviews" --paginate --jq '.[] | select(.body | contains("factory-review")) | "author: \(.user.login)\n\(.body)"'
 ```
 
 ## merge-pr

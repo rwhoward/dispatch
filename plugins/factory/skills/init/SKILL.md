@@ -24,6 +24,8 @@ Set up this repo for the factory. Fill in everything you can detect, and ask onl
    - Set `mergeMethod` to what the repo allows. On GitHub, read `gh api "repos/{owner}/{repo}" --jq '{allow_merge_commit, allow_squash_merge, allow_rebase_merge}'`. Use `merge` when it's allowed, and ask when only the others are.
 6. Fill in `commands` from what the repo uses, such as `package.json` scripts or a `.sln` file. Leave a command empty if you can't tell, and say so.
 7. Ask for `landing`: `pr` leaves every PR for a person to merge, and `auto-merge` merges after the checker and the PR's CI checks pass. Branch protection still applies, because the merge fails rather than bypassing it. Suggest `pr`.
+   - Ask for `review`: `person` leaves code review to people, and `agent` has the factory's reviewer review every PR after the checker passes it. With `agent` and `auto-merge`, PRs the reviewer approves merge once CI passes, and only PRs it hands to a person wait. Suggest `person` unless they want to stop reading every PR.
+   - If `review` is `agent` and `.claude/factory-review.md` doesn't exist, write it from `${CLAUDE_PLUGIN_ROOT}/templates/factory-review.md`. Fill in where the repo records decisions, such as `docs/decisions/` or an `adr/` folder you find, then ask which areas a person must always see, offering ones the repo makes likely, such as authentication, secrets, data migrations, or deployment. Tell the user to commit it with `.claude/factory.json`.
 8. Write the result to `.claude/factory.json`, starting from `${CLAUDE_PLUGIN_ROOT}/templates/factory.json`. If the file already exists, show what would change and ask first.
 9. Add `.claude/worktrees/` to `.gitignore` if it's missing.
 10. Check the tools the config needs, and for anything missing give the user the exact fix rather than installing it:
@@ -36,6 +38,7 @@ Set up this repo for the factory. Fill in everything you can detect, and ask onl
     gh label create factory-building --color FBCA04 --description "A worker has this ticket" --force
     gh label create factory-needs-decision --color D93F0B --description "Waiting on a person" --force
     gh label create factory-in-review --color 5319E7 --description "PR open and checker passed" --force
+    gh label create factory-needs-human --color B60205 --description "The reviewer handed the PR to a person" --force
     ```
     ADO tags are created the first time they're used.
 12. Report what you set and what's missing. Mention that gitignored files such as `.env` aren't copied into worktrees unless they're listed in `.worktreeinclude`. Finish with the next steps: `/factory:write-tickets`, then `claude --agent factory:router --permission-mode auto`.

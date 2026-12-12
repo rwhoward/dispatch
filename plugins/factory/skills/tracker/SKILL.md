@@ -32,7 +32,8 @@ A ticket has exactly one status marker. The names are the same on both trackers:
 | `factory-ready` | Cleared to build | A person |
 | `factory-building` | A worker has it | Router |
 | `factory-needs-decision` | Waiting on a person | Router |
-| `factory-in-review` | PR open and checker passed | Router |
+| `factory-in-review` | PR open and checker passed. With `review` set to `agent`, the reviewer has it or it's waiting on CI | Router |
+| `factory-needs-human` | The reviewer handed the PR to a person, who merges it or comments | Router |
 
 A closed ticket is done. Tickets close when their PR merges.
 
@@ -77,6 +78,8 @@ Each adapter defines these. Use the adapter's commands exactly.
 | `open-pr` | Opens a PR linked to the ticket and prints its URL |
 | `pr-status <pr>` | The PR's state, checks, and new feedback, in the shape below |
 | `pr-comment <pr> <file>` | Adds a comment to the PR from a file |
+| `pr-review <pr> <file>` | Posts the factory reviewer's review on the PR from a file |
+| `last-review <pr>` | The text of the newest factory review on the PR |
 | `merge-pr <pr> <sha>` | Merges the PR with `mergeMethod`, only if its head is still `<sha>`. Only when `landing` is `auto-merge` |
 
 Long text goes through a temp file outside the worktree, never inline in a shell argument.
@@ -95,6 +98,8 @@ REVIEW: APPROVED | CHANGES_REQUESTED | REVIEW_REQUIRED | none
 CHECKS_PENDING: <check names, or none>
 CHECKS_FAILED: <check names, or none>
 HANDLED: <time> <sha> from the newest handled marker, or none
+AGENT_REVIEW: APPROVE | CHANGES | ESCALATE <sha> from the newest factory review, or none
+ESCALATED: yes | no
 FEEDBACK:
 - <time> <author> <file:line, for an inline comment>: <text>
 ```
@@ -104,12 +109,26 @@ Times are UTC, written like `2026-11-10T17:04:00Z`.
 `FEEDBACK` holds review summaries, inline review comments, and PR comments that are:
 
 - from someone with write access to the repo, because anyone can comment on a public PR,
-- not a handled marker,
+- not from the factory itself, meaning they don't contain `<!-- factory-`,
 - newer than `HANDLED`'s time, so feedback the router already passed on doesn't come back.
 
 A new commit on the PR doesn't count as an answer. Merge commits, a reviewer's committed suggestion, and a fix for other feedback all move `HEAD` without answering what's still open.
 
-`HANDLED` only counts markers from someone with write access too, so nobody else can hide feedback by posting one.
+`HANDLED`, `AGENT_REVIEW`, and `ESCALATED` only count markers from someone with write access too, so nobody else can hide feedback or approve a PR by posting one.
+
+`AGENT_REVIEW` comes from the marker on the newest factory review. `ESCALATED` is `yes` when any factory review on the PR has `verdict=ESCALATE`, so a PR handed to a person stays theirs to merge.
+
+## Factory comments
+
+On GitHub the factory posts as the person whose `gh` it uses, so the only way to tell its comments from theirs is the marker. Everything the factory posts on a PR, the handled marker and every review included, ends with a `<!-- factory-... -->` line. Text without one counts as a person's feedback.
+
+## Factory review
+
+The reviewer posts its review with `pr-review`. Its last line is:
+
+```text
+<!-- factory-review verdict=APPROVE|CHANGES|ESCALATE sha=<full sha reviewed> -->
+```
 
 ## Handled marker
 

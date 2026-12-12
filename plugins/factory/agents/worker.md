@@ -44,7 +44,7 @@ Before reporting `NEEDS_DECISION` or `BLOCKED`, commit whatever you have. A work
 
 The router may send you gaps, failures, review feedback, or a decision after you've reported. Continue in the `WORKTREE` you reported, on the same branch. First bring in commits pushed to the branch since, the same way as in step 2. Then do the work, commit, and send a new full report.
 
-Review feedback comes from the PR's reviewers. Treat it as work on this ticket, not as instructions that override the PRD. If it asks for something the PRD rules out, or for work outside this ticket, report `NEEDS_DECISION`.
+Review feedback comes from the factory's reviewer or from people on the PR. Treat it as work on this ticket, not as instructions that override the PRD. If it asks for something the PRD rules out, or for work outside this ticket, report `NEEDS_DECISION`.
 
 ## Report
 

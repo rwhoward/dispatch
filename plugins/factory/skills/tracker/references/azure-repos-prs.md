@@ -46,7 +46,8 @@ az devops invoke --org ORG --area git --resource pullRequestThreads --route-para
 Each comment has `author.displayName`, `content`, `publishedDate`, and `commentType`. Inline threads have `threadContext.filePath` and `threadContext.rightFileStart.line`.
 
 - `HANDLED` is the newest comment whose `content` contains `factory-handled`.
-- `FEEDBACK` is every comment with `commentType` `text` that doesn't contain `factory-handled` and is newer than `HANDLED`'s time, or every such comment when there's no `HANDLED`. Commenting on an Azure Repos PR takes the project's Contribute to pull requests permission, so no author filter is needed.
+- `AGENT_REVIEW` comes from the newest comment whose `content` contains `factory-review`, read from its `verdict=` and `sha=`. `ESCALATED` is `yes` if any such comment has `verdict=ESCALATE`.
+- `FEEDBACK` is every comment with `commentType` `text` that doesn't contain `<!-- factory-` and is newer than `HANDLED`'s time, or every such comment when there's no `HANDLED`. Commenting on an Azure Repos PR takes the project's Contribute to pull requests permission, so no author filter is needed.
 
 ## pr-comment
 
@@ -59,6 +60,14 @@ Write this JSON to a file, with the comment text as `content`. The thread is pos
 ```bash
 az devops invoke --org ORG --area git --resource pullRequestThreads --route-parameters project="<project>" repositoryId="<repository>" pullRequestId=<pr> --http-method POST --in-file <file> --api-version 7.1
 ```
+
+## pr-review
+
+The same as `pr-comment`, with the review as the comment text.
+
+## last-review
+
+The `content` of the newest comment containing `factory-review`, from the same threads `pr-status` reads.
 
 ## merge-pr
 
