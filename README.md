@@ -141,7 +141,7 @@ ADO boards with code on GitHub also work: set `tracker` to `ado` and `codeHost` 
 
 ## Changing it
 
-- **Models and effort:** the frontmatter in `plugins/factory/agents/`. Everything starts on Sonnet.
+- **Models and effort:** the frontmatter in `plugins/factory/agents/`. Everything starts on Opus. Sonnet costs less for long runs, but the reviewer decides what merges without a person, so keep it on the strongest model you can.
 - **How agents behave:** the body of each agent file.
 - **Another tracker:** add an adapter to `plugins/factory/skills/tracker/references/` with the operations listed in that skill, and add it to the skill's list.
 

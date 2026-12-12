@@ -1,7 +1,7 @@
 ---
 name: worker
 description: Builds one factory ticket in its own git worktree, then reports back to the router.
-model: sonnet
+model: opus
 effort: high
 isolation: worktree
 background: true

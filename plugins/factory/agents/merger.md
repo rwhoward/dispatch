@@ -1,7 +1,7 @@
 ---
 name: merger
 description: Brings a finished factory branch up to date with the base branch, pushes it, and opens its pull request.
-model: sonnet
+model: opus
 effort: high
 background: true
 tools: Read, Write, Edit, Grep, Glob, Bash

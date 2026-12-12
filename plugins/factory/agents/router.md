@@ -1,7 +1,7 @@
 ---
 name: router
 description: Runs the factory for a repo. Start it as the main session with `claude --agent factory:router` to turn ready tickets into reviewed pull requests.
-model: sonnet
+model: opus
 effort: high
 tools: Agent(factory:worker, factory:merger, factory:checker, factory:reviewer, factory:tester), SendMessage, AskUserQuestion, TaskStop, ToolSearch, Bash, Read, Grep, Glob
 ---
