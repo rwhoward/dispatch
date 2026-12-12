@@ -164,6 +164,21 @@ bash tests/cleanup.test.sh
 bash tests/release.test.sh
 ```
 
+## Running the app during checks
+
+When an Eval needs a running app, a tester starts one inside its worker's worktree. That copy runs beside your own dev server and beside other workers' copies, all on one machine. An app with fixed dev ports can't start a second copy, so those checks fail on a port conflict that has nothing to do with the change. Waiting and retrying doesn't help, because your own dev server rarely stops.
+
+The fix belongs in the app, not the factory. Before running more than one worker on checks like these, make the app able to run several copies at once:
+
+- **Ports from the environment.** Read every port the dev setup uses, including proxy targets, from variables, with today's values as defaults so the usual dev command doesn't change.
+- **A port per ticket.** Add a dev command that takes the ticket number and picks ports from it, such as a base port plus the number modulo 100. Anyone can then tell which copy is which, and two workers don't collide. Keep port changes strict: a copy that finds its port taken should fail with the port's name, not quietly move to another one its proxy and URLs don't point at.
+- **A hostname per copy**, such as `w<ticket>.localhost`. Browsers keep cookies per host, not per port, so copies on one host share sign-ins and a worker's test sign-in can replace yours. Most browsers resolve any `*.localhost` name to the local machine; some dev servers must be told to accept those hosts.
+- **Say so in the repo's instructions** (`CLAUDE.md` or `AGENTS.md`): the command to run a copy for a ticket, and that agents never stop a process they didn't start.
+
+Sign-in methods with registered redirect URLs, such as OAuth, usually won't work on the extra copies. Give testers a test sign-in instead.
+
+The tester follows the repo's instructions for starting a copy and gets the ticket ID from its worker. If a port is still taken, it reports the conflict instead of stopping whatever holds the port, and the worker hands it to you as `BLOCKED`.
+
 ## Safety
 
 - **`factory-ready` directs the agents.** Anyone who can set it can tell them what to build, so keep that permission to people you trust.

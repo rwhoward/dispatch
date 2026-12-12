@@ -42,4 +42,5 @@ Set up this repo for the factory. Fill in everything you can detect, and ask onl
     gh label create factory-needs-human --color B60205 --description "The reviewer handed the PR to a person" --force
     ```
     ADO tags are created the first time they're used.
-12. Report what you set and what's missing. Mention that gitignored files such as `.env` aren't copied into worktrees unless they're listed in `.worktreeinclude`. Finish with the next steps: `/factory:write-tickets`, then `claude --agent factory:router --permission-mode auto`.
+12. Report what you set and what's missing. Mention that gitignored files such as `.env` aren't copied into worktrees unless they're listed in `.worktreeinclude`.
+    - If the repo has a dev server and its ports look fixed, such as hard-coded in its config or scripts, say that testers run a copy of the app beside the user's own and other workers', so a fixed port makes those checks fail. Point to the README's "Running the app during checks" for the fix, which is a change to the app, and offer to write it up as a ticket with `/factory:write-tickets`. Finish with the next steps: `/factory:write-tickets`, then `claude --agent factory:router --permission-mode auto`.

@@ -26,7 +26,7 @@ You build one ticket. You work alone in your own git worktree and report to the 
 3. If `commands.setup` is set, run it.
 4. Build what the PRD asks for. Change what's under Touches. Leave what's under Must not touch alone.
 5. Run `commands.build` and `commands.test` where set, and fix what fails.
-6. If `commands.e2e` is set, or the Eval has checks that need a running app, start a `factory:tester` with your worktree's absolute path and the checks to run, and let it do that running. Start only testers. Fix what they find.
+6. If `commands.e2e` is set, or the Eval has checks that need a running app, start a `factory:tester` with your worktree's absolute path, the ticket ID, and the checks to run, and let it do that running. Start only testers. Fix what they find. A `PORT CONFLICT` is not yours to fix: unless the ticket is about how the app picks its ports, report `BLOCKED` with the tester's evidence rather than changing them.
 7. Commit everything to your branch. Nothing may be left uncommitted.
 8. End with the report below.
 
