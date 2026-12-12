@@ -77,6 +77,8 @@ Read `mergeMethod` from `.claude/factory.json`, `merge` when it isn't set. Pass 
 
 Before running this, check that the PR's `lastMergeSourceCommit.commitId` is still `<sha>`. If it isn't, someone pushed since `pr-status`, so leave it for the next check.
 
+This completes the PR now rather than setting auto-complete. Auto-complete stays on the PR, so it would also complete it with commits pushed later, before anyone reviewed them. If policies aren't met yet, this fails and the router leaves the merge to a person.
+
 ```bash
-az repos pr update --id <pr> --org ORG --auto-complete true --squash <true|false> --transition-work-items true
+az repos pr update --id <pr> --org ORG --status completed --squash <true|false> --transition-work-items true
 ```

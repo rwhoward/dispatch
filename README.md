@@ -38,7 +38,7 @@ While a PR is in review, the router checks it each time the watchdog exits, abou
 - **A merged PR** closes the ticket if the code host didn't, and its worktree is removed.
 - **A PR closed without merging** becomes a decision for you.
 
-On GitHub, only comments from people with write access to the repo count as feedback, and approvals don't count. After a worker has the feedback, the router posts a short "Factory sent this feedback to a worker" comment on the PR, so the same feedback isn't sent twice. If the router stops before posting it, the feedback may be sent again, but it isn't lost.
+On GitHub, only comments from people with write access to the repo count as feedback, and approvals don't count. Once a worker has dealt with the feedback, the router posts a short "Factory sent this feedback to a worker" comment on the PR, so the same feedback isn't sent twice. If the router stops before posting it, the feedback goes to the next worker, so it may be sent again but it isn't lost.
 
 Commits that others push to a PR's branch, such as a reviewer's committed suggestion, are merged in before the worker or merger continues.
 

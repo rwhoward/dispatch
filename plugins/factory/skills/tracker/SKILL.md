@@ -148,13 +148,13 @@ The reviewer posts its review with `pr-review`. Its last line is:
 
 ## Handled marker
 
-After the router has sent a PR's feedback or failed checks to a worker, it posts this with `pr-comment`:
+After a worker reports it has dealt with a PR's feedback or failed checks, the router posts this with `pr-comment`:
 
 ```text
 Factory sent this feedback to a worker.
 <!-- factory-handled time=<time> sha=<sha> -->
 ```
 
-`time` is the newest `FEEDBACK` item's time. With no `FEEDBACK`, it's `HANDLED`'s time, or `1970-01-01T00:00:00Z` when there's no `HANDLED` either. `sha` is the `HEAD` sha.
+`time` is the newest `FEEDBACK` item's time. With no `FEEDBACK`, it's `HANDLED`'s time, or `1970-01-01T00:00:00Z` when there's no `HANDLED` either. `sha` is the `HEAD` sha. Both come from the `pr-status` output the router sent the worker, not a newer one.
 
-The marker goes up only after the worker has the work. If the router stops in between, the same feedback may be sent twice, but it's never lost.
+The marker goes up only after the worker reports `DONE`. If the router stops before then, the feedback is still unhandled, so it goes to the next worker. It may be sent twice, but it's never lost.
