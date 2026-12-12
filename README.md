@@ -124,6 +124,7 @@ You can answer its decision questions and add tickets while work is running.
 | `mergeMethod` | How the factory merges a PR: `merge` (a merge commit), `squash`, or `rebase`. Defaults to `merge` |
 | `review` | `person` leaves code review to people. `agent` has the reviewer review every PR and hand only some to a person. See Agent review |
 | `maxWorkers` | How many workers run at once |
+| `idlePoll` | Minutes between checks for new `factory-ready` tickets while the router has nothing to do. `0`, or leaving it out, turns this off, and the router waits for you instead |
 | `commands` | `setup`, `build`, `test`, and `e2e` commands for the repo. Leave any blank |
 | `ado` | Organization, project, repository, work item type, and which field holds the Eval |
 
@@ -182,7 +183,7 @@ Tested on Claude Code 2.1.317 on Windows, in throwaway repos with a stub `gh` an
 | Worktree isolation, tester started by a worker | Tested |
 | Worker stops for a decision, then a resume in the same worktree | Tested |
 | Router catching an open decision before starting a worker | Tested |
-| Watchdog, cleanup, and release scripts | Tested, with `tests/` |
+| Watchdog, idle timer, cleanup, and release scripts | Tested, with `tests/` |
 | `/factory:init`, `/factory:write-tickets`, plugin install | Tested |
 | `gh` read commands | Run for real against a public repo, except the `pr-status` write-access check and the reworked `HANDLED` and review filters. Their `jq` was only checked against sample JSON |
 | `gh` write commands | Not run for real yet |
@@ -190,6 +191,7 @@ Tested on Claude Code 2.1.317 on Windows, in throwaway repos with a stub `gh` an
 | Interactive sessions, including AskUserQuestion | Not run yet |
 | Two or more workers at once, merge conflicts, a blocker unblocking a ticket | Not run yet |
 | `auto-merge` landing | Not run yet |
+| The router's idle poll | Not run yet |
 | The reviewer, `factory-needs-human`, and the `pr-review` and `last-review` commands | Not run yet. Their `jq` was only checked to parse |
 | ADO Boards and Azure Repos adapters | Not run yet. Written from the Azure CLI docs |
 
@@ -197,6 +199,7 @@ Tested on Claude Code 2.1.317 on Windows, in throwaway repos with a stub `gh` an
 
 - It runs on your machine, so work stops when the session ends or the machine sleeps. Starting the router again picks it back up.
 - While a PR is in review, the router wakes about every nine minutes to check it, which costs tokens even when nothing changed. If reviews will take days, stop the router and start it again later. PRs the reviewer handed to a person don't keep it waking: once only those are left, it stops checking until you next talk to it.
+- With `idlePoll` on, an idle router keeps waking to look for new tickets, which also costs tokens when nothing changed. With an `idlePoll` over nine minutes it still wakes about every nine, because long-running background commands get killed, but it only checks the tracker once `idlePoll` minutes have passed. Each check also looks at PRs waiting on a person, so their merges and comments are picked up without you talking to it.
 - A worker gets three rounds of fixes for gaps, checker failures, reviewer findings, and failed CI before the ticket is marked blocked. The count starts over when the router restarts.
 - The watchdog watches for file activity. A long test run that changes no files can get flagged, and the router then just asks that worker for its status.
 - On ADO, only tags change. The work item's State doesn't move, so board columns don't follow the ticket until its PR completes.
