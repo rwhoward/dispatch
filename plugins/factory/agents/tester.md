@@ -1,7 +1,7 @@
 ---
 name: tester
 description: Runs end-to-end or browser checks for a factory worker inside that worker's worktree.
-model: sonnet
+model: opus
 tools: Read, Grep, Glob, Bash
 ---
 

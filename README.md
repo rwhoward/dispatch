@@ -1,6 +1,6 @@
 # Factory
 
-A Claude Code plugin for the router + workers pattern. You talk to one router session. It takes tickets from GitHub Issues or Azure DevOps Boards, hands each one to a worker in its own git worktree, and comes back with pull requests for you to review.
+A Claude Code plugin for the router + workers pattern. You talk to one router session. It takes tickets from GitHub Issues or Azure DevOps Boards, hands each one to a worker in its own git worktree, and comes back with pull requests. You review them yourself, or let the factory's reviewer review and merge them and send you only the ones that need a person.
 
 ## How it works
 
@@ -14,6 +14,7 @@ Router ◄──► Tracker (GitHub Issues or ADO Boards)
  ├──► Worker (own worktree) ──► Tester
  ├──► Merger (updates the branch, pushes, opens the PR)
  ├──► Checker (verifies the pushed branch from a clean checkout)
+ ├──► Reviewer (reviews the PR's code, when review is set to agent)
  └──► Watchdog script (flags worktrees that go quiet, and wakes the router to check open PRs)
 ```
 
@@ -26,6 +27,7 @@ Tickets carry a status marker: a label on GitHub, a tag on ADO.
 | `factory-building` | A worker has it |
 | `factory-needs-decision` | Waiting on a person |
 | `factory-in-review` | PR open and checker passed |
+| `factory-needs-human` | The reviewer handed the PR to a person |
 
 A ticket is done when it closes, which happens when its PR merges.
 
@@ -36,13 +38,25 @@ While a PR is in review, the router checks it each time the watchdog exits, abou
 - **A merged PR** closes the ticket if the code host didn't, and its worktree is removed.
 - **A PR closed without merging** becomes a decision for you.
 
-On GitHub, only comments from people with write access to the repo count as feedback, and approvals don't count. After a worker has the feedback, the router posts a short "Factory sent this feedback to a worker" comment on the PR, so the same feedback isn't sent twice. If the router stops before posting it, the feedback may be sent again, but it isn't lost.
+On GitHub, only comments from people with write access to the repo count as feedback, and approvals don't count. Once a worker has dealt with the feedback, the router posts a short "Factory sent this feedback to a worker" comment on the PR, so the same feedback isn't sent twice. If the router stops before posting it, the feedback goes to the next worker, so it may be sent again but it isn't lost.
 
 Commits that others push to a PR's branch, such as a reviewer's committed suggestion, are merged in before the worker or merger continues.
 
+## Agent review
+
+With `review` set to `agent`, a reviewer agent reads each PR once the checker passes it. The checker has already shown the change does what the ticket's Eval says, so the reviewer looks at the rest: bugs, security, tests that prove nothing, the repo's own rules, and the calls the worker made without asking. It posts its review on the PR and ends with one of three verdicts:
+
+- **Approve.** With `landing` set to `auto-merge`, the router merges once CI passes, using `mergeMethod`, and only if nobody pushed after the review.
+- **Changes.** The findings go back to the ticket's worker, which still has its context. The fix goes through the merger and checker again, and a new reviewer reviews the result, so no reviewer judges its own earlier advice. That's one of the worker's three rounds.
+- **Needs a person.** The ticket moves to `factory-needs-human` and the router tells you why. You merge it, or comment and your comment goes to the worker. Once a PR has gone to a person it stays theirs: the router never merges it, even after later fixes are approved.
+
+The reviewer hands a PR to a person when it contradicts a recorded decision, or when it touches an area your repo's `.claude/factory-review.md` says a person must see. Everything else it settles itself. That file also says where the repo records its decisions and what else every review should check. `/factory:init` writes a starting one.
+
+GitHub won't let an account approve its own PR, and the factory opens PRs as you, so the review is posted as a comment. Each factory review ends with a hidden `<!-- factory-review ... -->` marker that the router reads. Everything the factory posts carries such a marker, and that's how the router tells its comments from yours.
+
 ## Stopping and restarting
 
-You can stop the router and start it again later. On start it picks up tickets marked `factory-building`, `factory-needs-decision`, or `factory-in-review` whose `factory/<id>-...` branch exists on this machine. An interrupted worker's leftover changes are committed to its branch, and a new worker continues from there. Tickets with those markers but no branch here are listed and left alone, since another machine may be working on them. The router creates a ticket's branch before marking it `factory-building`, so a ticket it started always has one. A worktree whose agent stopped before switching to its ticket branch is listed for you to remove.
+You can stop the router and start it again later. On start it picks up tickets marked `factory-building`, `factory-needs-decision`, `factory-in-review`, or `factory-needs-human` whose ticket branch (`factory/<id>-...` by default) exists on this machine. An interrupted worker's leftover changes are committed to its branch, and a new worker continues from there. Tickets with those markers but no branch here are listed and left alone, since another machine may be working on them. The router creates a ticket's branch before marking it `factory-building`, so a ticket it started always has one. A worktree whose agent stopped before switching to its ticket branch is listed for you to remove.
 
 ## Install
 
@@ -68,11 +82,21 @@ It detects what it can, writes `.claude/factory.json`, checks that `gh` or `az` 
 
 ## Use it
 
-1. Write tickets. It reads the code, asks about every open decision, and creates tickets as `factory-draft`:
+1. Write tickets. It reads the code, asks about every open decision, and creates tickets as `factory-draft`. Or sketch a whole roadmap first as rough tickets, and refine each one when you want it built:
 
    ```text
    /factory:write-tickets <what to build, or a path to a PRD>
    ```
+
+   ```text
+   /factory:write-tickets backlog <the roadmap, or a path to it>
+   ```
+
+   ```text
+   /factory:write-tickets <ticket id to refine>
+   ```
+
+   Rough tickets have no Eval, and the router won't build a ticket without one.
 
 2. Review the tickets and set `factory-ready` on the ones you want built.
 
@@ -95,7 +119,10 @@ You can answer its decision questions and add tickets while work is running.
 | `tracker` | `github` or `ado` |
 | `codeHost` | `github` or `azure-repos` |
 | `baseBranch` | The branch work starts from and PRs target |
-| `landing` | `pr` leaves merging to a person. `auto-merge` merges after the checker and the PR's CI checks pass, using the code host's auto-merge so branch protection still applies |
+| `branchPrefix` | Start of every ticket branch's name, so ticket 12 is built on `<branchPrefix>12-<slug>`. Defaults to `factory/` |
+| `landing` | `pr` leaves merging to a person. `auto-merge` merges after the checker and the PR's CI checks pass. Branch protection still applies: the merge fails rather than bypassing it |
+| `mergeMethod` | How the factory merges a PR: `merge` (a merge commit), `squash`, or `rebase`. Defaults to `merge` |
+| `review` | `person` leaves code review to people. `agent` has the reviewer review every PR and hand only some to a person. See Agent review |
 | `maxWorkers` | How many workers run at once |
 | `commands` | `setup`, `build`, `test`, and `e2e` commands for the repo. Leave any blank |
 | `ado` | Organization, project, repository, work item type, and which field holds the Eval |
@@ -114,7 +141,7 @@ ADO boards with code on GitHub also work: set `tracker` to `ado` and `codeHost` 
 
 ## Changing it
 
-- **Models and effort:** the frontmatter in `plugins/factory/agents/`. Everything starts on Sonnet.
+- **Models and effort:** the frontmatter in `plugins/factory/agents/`. Everything starts on Opus. Sonnet costs less for long runs, but the reviewer decides what merges without a person, so keep it on the strongest model you can.
 - **How agents behave:** the body of each agent file.
 - **Another tracker:** add an adapter to `plugins/factory/skills/tracker/references/` with the operations listed in that skill, and add it to the skill's list.
 
@@ -141,6 +168,7 @@ bash tests/release.test.sh
 - **`factory-ready` directs the agents.** Anyone who can set it can tell them what to build, so keep that permission to people you trust.
 - **Agents act on the PRD and Eval only.** Ticket comments are left out because anyone can comment on a public issue.
 - **`landing: pr` keeps a person in the loop.** Branch protection on your base branch is still worth having.
+- **`review: agent` with `auto-merge` merges code no person has read.** What reaches you depends on the reviewer's judgment and on what your `.claude/factory-review.md` lists. Without branch protection, as on a free private GitHub repo, nothing on the code host stops a merge: only the router's instructions do.
 - **The router's limits are partly instructions.** It has no Write or Edit tools, but it does have Bash for tracker commands.
 - **Auto mode isn't a guarantee.** It reviews each action with a classifier, and your organization's admins can turn it off.
 
@@ -162,13 +190,14 @@ Tested on Claude Code 2.1.317 on Windows, in throwaway repos with a stub `gh` an
 | Interactive sessions, including AskUserQuestion | Not run yet |
 | Two or more workers at once, merge conflicts, a blocker unblocking a ticket | Not run yet |
 | `auto-merge` landing | Not run yet |
+| The reviewer, `factory-needs-human`, and the `pr-review` and `last-review` commands | Not run yet. Their `jq` was only checked to parse |
 | ADO Boards and Azure Repos adapters | Not run yet. Written from the Azure CLI docs |
 
 ## Limits
 
 - It runs on your machine, so work stops when the session ends or the machine sleeps. Starting the router again picks it back up.
-- While a PR is in review, the router wakes about every nine minutes to check it, which costs tokens even when nothing changed. If reviews will take days, stop the router and start it again later.
-- A worker gets three rounds of fixes for gaps, checker failures, and failed CI before the ticket is marked blocked. The count starts over when the router restarts.
+- While a PR is in review, the router wakes about every nine minutes to check it, which costs tokens even when nothing changed. If reviews will take days, stop the router and start it again later. PRs the reviewer handed to a person don't keep it waking: once only those are left, it stops checking until you next talk to it.
+- A worker gets three rounds of fixes for gaps, checker failures, reviewer findings, and failed CI before the ticket is marked blocked. The count starts over when the router restarts.
 - The watchdog watches for file activity. A long test run that changes no files can get flagged, and the router then just asks that worker for its status.
 - On ADO, only tags change. The work item's State doesn't move, so board columns don't follow the ticket until its PR completes.
 - Run one router per repo at a time. Nothing enforces this, so two routers can pick up the same `factory-ready` ticket.

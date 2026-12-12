@@ -46,7 +46,8 @@ az devops invoke --org ORG --area git --resource pullRequestThreads --route-para
 Each comment has `author.displayName`, `content`, `publishedDate`, and `commentType`. Inline threads have `threadContext.filePath` and `threadContext.rightFileStart.line`.
 
 - `HANDLED` is the newest comment whose `content` contains `factory-handled`.
-- `FEEDBACK` is every comment with `commentType` `text` that doesn't contain `factory-handled` and is newer than `HANDLED`'s time, or every such comment when there's no `HANDLED`. Commenting on an Azure Repos PR takes the project's Contribute to pull requests permission, so no author filter is needed.
+- `AGENT_REVIEW` comes from the newest comment whose `content` contains `factory-review`, read from its `verdict=` and `sha=`. `ESCALATED` is `yes` if any such comment has `verdict=ESCALATE`.
+- `FEEDBACK` is every comment with `commentType` `text` that doesn't contain `<!-- factory-` and is newer than `HANDLED`'s time, or every such comment when there's no `HANDLED`. Commenting on an Azure Repos PR takes the project's Contribute to pull requests permission, so no author filter is needed.
 
 ## pr-comment
 
@@ -60,10 +61,24 @@ Write this JSON to a file, with the comment text as `content`. The thread is pos
 az devops invoke --org ORG --area git --resource pullRequestThreads --route-parameters project="<project>" repositoryId="<repository>" pullRequestId=<pr> --http-method POST --in-file <file> --api-version 7.1
 ```
 
+## pr-review
+
+The same as `pr-comment`, with the review as the comment text.
+
+## last-review
+
+The `content` of the newest comment containing `factory-review`, from the same threads `pr-status` reads.
+
 ## merge-pr
 
 Respect branch policies. Never pass `--bypass-policy`.
 
+Read `mergeMethod` from `.claude/factory.json`, `merge` when it isn't set. Pass `--squash true` for `squash` and `--squash false` for `merge`. The CLI can't complete a PR with a rebase, so for `rebase` tell the user once and leave the merge to them.
+
+Before running this, check that the PR's `lastMergeSourceCommit.commitId` is still `<sha>`. If it isn't, someone pushed since `pr-status`, so leave it for the next check.
+
+This completes the PR now rather than setting auto-complete. Auto-complete stays on the PR, so it would also complete it with commits pushed later, before anyone reviewed them. If policies aren't met yet, this fails and the router leaves the merge to a person.
+
 ```bash
-az repos pr update --id <pr> --org ORG --auto-complete true --squash true --transition-work-items true
+az repos pr update --id <pr> --org ORG --status completed --squash <true|false> --transition-work-items true
 ```

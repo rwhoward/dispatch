@@ -47,6 +47,18 @@ status=$?
 [ "$status" -ne 0 ] && pass "refusal exits non-zero" || fail "refusal exits non-zero"
 case "$output" in *refusing*) pass "refusal says why" ;; *) fail "refusal says why" ;; esac
 
+# A repo with its own branch prefix: only branches with that prefix are deleted.
+mkdir -p .claude
+printf '{\n  "branchPrefix": "claude/"\n}\n' > .claude/factory.json
+git worktree add -q -b worktree-agent-d .claude/worktrees/agent-d
+git -C .claude/worktrees/agent-d switch -q -c claude/4-d
+git worktree add -q -b worktree-agent-e .claude/worktrees/agent-e
+git -C .claude/worktrees/agent-e switch -q -c factory/5-e
+bash "$script" "$repo/.claude/worktrees/agent-d" "$repo/.claude/worktrees/agent-e" > /dev/null 2>&1
+[ ! -e .claude/worktrees/agent-d ] && pass "worktree on the configured prefix removed" || fail "worktree on the configured prefix removed"
+git show-ref --verify -q refs/heads/claude/4-d && fail "configured prefix branch deleted" || pass "configured prefix branch deleted"
+git show-ref --verify -q refs/heads/factory/5-e && pass "branch without the configured prefix kept" || fail "branch without the configured prefix kept"
+
 cd / && rm -rf "$repo" "$repo-outside"
 
 if [ "$failures" -eq 0 ]; then

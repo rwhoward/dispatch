@@ -42,6 +42,18 @@ Write the title to a variable and the full body to a file, then:
 gh issue create --title "<title>" --body-file <file> --label factory-draft
 ```
 
+## create-rough
+
+The same as `create`, with the rough ticket as the body.
+
+## edit-body
+
+Read the body first and keep its `Blocked by:` line, which goes last in the new body. If the read comes back empty, stop and report it rather than guessing what was there.
+
+```bash
+gh issue edit <id> --body-file <file>
+```
+
 ## add-blocker
 
 Read the body into a file, append or extend the `Blocked by:` line, then write it back. If the body comes back empty, stop and report it, because writing it back would erase the ticket.

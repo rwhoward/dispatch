@@ -48,6 +48,22 @@ Write the PRD HTML and Eval HTML to separate files, then:
 az boards work-item create --org ORG --project "<project>" --type "<workItemType>" --title "<title>" --description @<prd-file> --fields "<evalField>=@<eval-file>" "System.Tags=factory-draft" --query id -o tsv
 ```
 
+## create-rough
+
+The rough ticket goes in the Description. Leave the Eval field empty: an empty Eval is what marks the ticket as rough. On the Basic process, where `evalField` is `System.Description`, the missing Eval heading marks it instead.
+
+```bash
+az boards work-item create --org ORG --project "<project>" --type "<workItemType>" --title "<title>" --description @<rough-file> --fields "System.Tags=factory-draft" --query id -o tsv
+```
+
+## edit-body
+
+Write the PRD HTML and Eval HTML to separate files, as for `create`. Predecessor links aren't in the text, so nothing else needs keeping.
+
+```bash
+az boards work-item update --id <id> --org ORG --description @<prd-file> --fields "<evalField>=@<eval-file>"
+```
+
 ## add-blocker
 
 ```bash

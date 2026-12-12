@@ -120,6 +120,21 @@ status=$?
 [ "$(git rev-parse factory/8-h)" = "$before_h" ] && pass "conflict markers not committed" || fail "conflict markers not committed"
 case "$output" in *"unresolved conflicts"*) pass "conflict refusal says why" ;; *) fail "conflict refusal says why: $output" ;; esac
 
+# A repo with its own branch prefix.
+mkdir -p .claude
+printf '{\n  "branchPrefix": "claude/"\n}\n' > .claude/factory.json
+git worktree add -q -b worktree-agent-i .claude/worktrees/agent-i
+git -C .claude/worktrees/agent-i switch -q -c claude/9-i
+echo wip > .claude/worktrees/agent-i/wip.txt
+output="$(bash "$script" "$repo/.claude/worktrees/agent-i" 2>&1)"
+[ ! -e .claude/worktrees/agent-i ] && pass "releases a branch with the configured prefix" || fail "releases a branch with the configured prefix: $output"
+git cat-file -e claude/9-i:wip.txt 2>/dev/null && pass "configured prefix branch keeps the leftovers" || fail "configured prefix branch keeps the leftovers"
+git worktree add -q -b worktree-agent-j .claude/worktrees/agent-j
+git -C .claude/worktrees/agent-j switch -q -c factory/10-j
+output="$(bash "$script" "$repo/.claude/worktrees/agent-j" 2>&1)"
+[ -e .claude/worktrees/agent-j ] && pass "refuses a branch without the configured prefix" || fail "refuses a branch without the configured prefix"
+case "$output" in *"not on a claude/ branch"*) pass "prefix refusal names the prefix" ;; *) fail "prefix refusal names the prefix: $output" ;; esac
+
 cd / && rm -rf "$repo" "$repo-outside"
 
 if [ "$failures" -eq 0 ]; then

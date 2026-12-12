@@ -1,7 +1,7 @@
 ---
 name: checker
 description: Independently verifies a pushed factory branch against its ticket's Eval from a clean checkout.
-model: sonnet
+model: opus
 effort: high
 isolation: worktree
 background: true
