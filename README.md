@@ -98,7 +98,7 @@ It detects what it can, writes `.claude/factory.json`, checks that `gh` or `az` 
 
    Rough tickets have no Eval, and the router won't build a ticket without one.
 
-2. Review the tickets and set `factory-ready` on the ones you want built.
+2. Review the tickets. When write-tickets finishes, it lists every finished draft and asks which to move to `factory-ready`; it moves only the ones you name. You can also set `factory-ready` yourself later.
 
 3. Start the router:
 

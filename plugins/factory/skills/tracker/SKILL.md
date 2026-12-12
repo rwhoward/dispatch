@@ -29,7 +29,7 @@ A ticket has exactly one status marker. The names are the same on both trackers:
 | Marker | Meaning | Set by |
 |---|---|---|
 | `factory-draft` | Still being written | write-tickets |
-| `factory-ready` | Cleared to build | A person |
+| `factory-ready` | Cleared to build | A person, or write-tickets for the tickets they name |
 | `factory-building` | A worker has it | Router |
 | `factory-needs-decision` | Waiting on a person | Router |
 | `factory-in-review` | PR open and checker passed. With `review` set to `agent`, the reviewer has it or it's waiting on CI | Router |
@@ -37,7 +37,7 @@ A ticket has exactly one status marker. The names are the same on both trackers:
 
 A closed ticket is done. Tickets close when their PR merges.
 
-`factory-ready` is the human gate. Only a person sets it.
+`factory-ready` is the human gate. Only a person decides it: write-tickets sets it only on the tickets the user names when it asks, and no other agent sets it.
 
 ## Ticket format
 
