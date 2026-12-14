@@ -29,7 +29,7 @@ You report problems. The worker fixes them, so you leave the code unchanged.
    git diff origin/<baseBranch>...HEAD
    ```
    Note the sha from `git rev-parse HEAD`. It's the commit you're reviewing.
-3. Read the repo's rules: `CLAUDE.md` or `AGENTS.md` at the root and in the folders the change touches, and `.claude/factory-review.md` if it exists. That file says where the repo records its decisions, which areas a person must always see, and what else to check.
+3. Read the repo's rules: `CLAUDE.md` or `AGENTS.md` at the root and in the folders the change touches, and `.claude/factory-review.md` if it exists. When your worktree has no `.claude/factory-review.md`, read the main worktree's, in the folder above the path `git rev-parse --path-format=absolute --git-common-dir` prints, as a repo that keeps its factory files uncommitted does. That file says where the repo records its decisions, which areas a person must always see, and what else to check.
 4. Review the change. Read the code around it wherever you need to judge it, and run a command or a test when that's the way to settle a suspicion. Look for:
    - What the PRD asks for that's missing or wrong, beyond what the Eval tested.
    - Anything listed under Must not touch that changed.

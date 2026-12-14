@@ -8,7 +8,7 @@ A Claude Code plugin for the router + workers pattern. You talk to one router se
 You
  │  one conversation
  ▼
-Router ◄──► Tracker (GitHub Issues or ADO Boards)
+Router ◄──► Tracker (GitHub Issues, ADO Boards, or a local folder)
  │  picks ready tickets, judges results, asks you only for decisions
  ├──► Worker (own worktree) ──► Tester
  ├──► Worker (own worktree) ──► Tester
@@ -18,7 +18,7 @@ Router ◄──► Tracker (GitHub Issues or ADO Boards)
  └──► Watchdog script (flags worktrees that go quiet, and wakes the router to check open PRs)
 ```
 
-Tickets carry a status marker: a label on GitHub, a tag on ADO.
+Tickets carry a status marker: a label on GitHub, a tag on ADO, or the Status row in a local ticket file.
 
 | Marker | Meaning |
 |---|---|
@@ -78,7 +78,7 @@ In Claude Code, inside the repo:
 /factory:init
 ```
 
-It detects what it can, writes `.claude/factory.json`, checks that `gh` or `az` is ready, and creates the GitHub labels. Commit `.claude/factory.json` so everyone on the repo shares it.
+It detects what it can, writes `.claude/factory.json`, checks that `gh` or `az` is ready, and creates the GitHub labels. Commit `.claude/factory.json` so everyone on the repo shares it. With the files tracker you can keep it local instead, listed in `.git/info/exclude`: worktrees read the main worktree's copy.
 
 ## Use it
 
@@ -116,7 +116,7 @@ You can answer its decision questions and add tickets while work is running.
 
 | Setting | Values |
 |---|---|
-| `tracker` | `github` or `ado` |
+| `tracker` | `github`, `ado`, or `files` |
 | `codeHost` | `github` or `azure-repos` |
 | `baseBranch` | The branch work starts from and PRs target |
 | `branchPrefix` | Start of every ticket branch's name, so ticket 12 is built on `<branchPrefix>12-<slug>`. Defaults to `factory/` |
@@ -125,19 +125,23 @@ You can answer its decision questions and add tickets while work is running.
 | `review` | `person` leaves code review to people. `agent` has the reviewer review every PR and hand only some to a person. See Agent review |
 | `maxWorkers` | How many workers run at once |
 | `commands` | `setup`, `build`, `test`, and `e2e` commands for the repo. Leave any blank |
-| `ado` | Organization, project, repository, work item type, and which field holds the Eval |
+| `ado` | Organization, project, repository, work item type, and which field holds the Eval. Needed when the tracker or the code host is ADO |
+| `files` | `dir`, the tickets folder (absolute, or relative to the repo's main worktree, and outside the repo), and `idPrefix`, the start of each ticket ID, such as `FL-` |
 
 ## How each tracker stores a ticket
 
-| | GitHub Issues | Azure DevOps Boards |
-|---|---|---|
-| PRD | Issue body | Description |
-| Eval | Issue body | Acceptance Criteria, or Description on the Basic process |
-| Status | Labels | Tags |
-| Dependencies | `Blocked by: #12` line in the body | Predecessor links |
-| Closes on | PR merge, through `Closes #12` | PR completion, through the linked work item |
+| | GitHub Issues | Azure DevOps Boards | Files |
+|---|---|---|---|
+| PRD | Issue body | Description | `## PRD` in `<dir>/<id>-<slug>.md` |
+| Eval | Issue body | Acceptance Criteria, or Description on the Basic process | `## Eval` in the same file |
+| Status | Labels | Tags | The `Status` row of the file's table |
+| Dependencies | `Blocked by: #12` line in the body | Predecessor links | The `Waits on` row |
+| Comments | Issue comments | Discussion | `## Log` at the end of the file |
+| Closes on | PR merge, through `Closes #12` | PR completion, through the linked work item | The router closes it when its PR merges |
 
 ADO boards with code on GitHub also work: set `tracker` to `ado` and `codeHost` to `github`. That needs the Azure Boards app connected to the GitHub repo.
+
+The files tracker keeps tickets out of any hosted tracker: Markdown files in a folder on your machine, read and changed through `plugins/factory/scripts/tickets.sh`. PRs still go to the code host, with a `Ticket: <id>` line instead of a link. People can edit the files by hand, including setting `factory-ready`. The folder belongs to one machine, so routers on two machines don't share it.
 
 ## Changing it
 
@@ -161,6 +165,10 @@ bash tests/cleanup.test.sh
 
 ```bash
 bash tests/release.test.sh
+```
+
+```bash
+bash tests/tickets.test.sh
 ```
 
 ## Safety

@@ -1,6 +1,6 @@
 ---
 name: tracker
-description: Use when reading or changing factory tickets or pull requests in GitHub Issues, Azure DevOps Boards, GitHub, or Azure Repos.
+description: Use when reading or changing factory tickets or pull requests in GitHub Issues, Azure DevOps Boards, a local tickets folder, GitHub, or Azure Repos.
 user-invocable: false
 ---
 
@@ -10,10 +10,11 @@ Every agent uses the same ticket operations. The commands behind them depend on 
 
 ## Load the adapter
 
-1. Read `.claude/factory.json` at the repo root. If it is missing, stop and tell the user to run `/factory:init`.
+1. Read `.claude/factory.json` at the repo root. In a worktree that has none, as when the file isn't committed, read the main worktree's: the folder above the path `git rev-parse --path-format=absolute --git-common-dir` prints. If neither has one, stop and tell the user to run `/factory:init`.
 2. Read the tracker adapter named by `tracker`, from the `references` folder next to this file:
    - `github`: `references/github-issues.md`
    - `ado`: `references/ado-boards.md`
+   - `files`: `references/files.md`
 3. Read the code host adapter named by `codeHost`, from the same folder:
    - `github`: `references/github-prs.md`
    - `azure-repos`: `references/azure-repos-prs.md`
@@ -24,7 +25,7 @@ Each ticket is built on a branch named `<branchPrefix><id>-<short-slug>`, such a
 
 ## Status
 
-A ticket has exactly one status marker. The names are the same on both trackers: GitHub labels, ADO tags.
+A ticket has exactly one status marker. The names are the same on every tracker: GitHub labels, ADO tags, or the Status row of a ticket file.
 
 | Marker | Meaning | Set by |
 |---|---|---|

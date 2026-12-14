@@ -18,11 +18,34 @@ remove_worktree() {
   return 0
 }
 
-# Prints the ticket branch prefix: branchPrefix from .claude/factory.json in the
-# current repo, or factory/ when that isn't set.
+# Prints the root of the repo's main worktree, the one that holds .git, from
+# anywhere in the repo, linked worktrees included.
+factory_main_root() {
+  local common
+  common=$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null) || return 1
+  dirname "$common"
+}
+
+# Prints the path of .claude/factory.json: the current worktree's, or the main
+# worktree's when the current one has none, as when the file isn't committed.
+# Fails when neither has one.
+factory_config_path() {
+  local top main
+  top=$(git rev-parse --show-toplevel 2>/dev/null)
+  if [ -n "$top" ] && [ -f "$top/.claude/factory.json" ]; then
+    echo "$top/.claude/factory.json"
+    return 0
+  fi
+  main=$(factory_main_root) || return 1
+  [ -f "$main/.claude/factory.json" ] || return 1
+  echo "$main/.claude/factory.json"
+}
+
+# Prints the ticket branch prefix: branchPrefix from .claude/factory.json, or
+# factory/ when that isn't set.
 factory_branch_prefix() {
   local config prefix
-  config="$(git rev-parse --show-toplevel 2>/dev/null)/.claude/factory.json"
+  config=$(factory_config_path)
   prefix=$(sed -n 's/.*"branchPrefix"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$config" 2>/dev/null | head -n 1)
   echo "${prefix:-factory/}"
 }

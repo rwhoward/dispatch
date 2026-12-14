@@ -16,8 +16,16 @@ Prints nothing when the branch has no PR.
 
 ## open-pr
 
+With tracker `ado`, the PR links the work item, which closes when the PR completes:
+
 ```bash
 az repos pr create --org ORG --project "<project>" --repository "<repository>" --source-branch <branch> --target-branch <baseBranch> --title "<title>" --description @<file> --work-items <id> --transition-work-items true --query pullRequestId -o tsv
+```
+
+With any other tracker there's no work item to link. Put a line reading `Ticket: <id>` in the description, and leave out `--work-items` and `--transition-work-items`:
+
+```bash
+az repos pr create --org ORG --project "<project>" --repository "<repository>" --source-branch <branch> --target-branch <baseBranch> --title "<title>" --description @<file> --query pullRequestId -o tsv
 ```
 
 ## pr-status

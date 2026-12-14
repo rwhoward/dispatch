@@ -4,6 +4,7 @@ The PR body must link the ticket so that merging closes it:
 
 - Tracker `github`: a line reading `Closes #<id>`
 - Tracker `ado`: a line reading `AB#<id>`. This needs the Azure Boards app connected to the GitHub repo, and the work item does not close on merge unless the commit or PR text says `Fixes AB#<id>`, so use that form.
+- Tracker `files`: a line reading `Ticket: <id>`. Nothing closes the ticket on merge; the router does.
 
 `gh api` fills in `{owner}` and `{repo}` from the repo you run it in, so type them as they are.
 

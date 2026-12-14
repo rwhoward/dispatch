@@ -19,5 +19,9 @@
     "repository": "",
     "workItemType": "User Story",
     "evalField": "Microsoft.VSTS.Common.AcceptanceCriteria"
+  },
+  "files": {
+    "dir": "",
+    "idPrefix": ""
   }
 }
