@@ -13,6 +13,15 @@
     "test": "",
     "e2e": ""
   },
+  "isolation": {
+    "ports": ["web"],
+    "env": {
+      "PORT": "{port:web}"
+    },
+    "start": "",
+    "url": "http://localhost:{port:web}/",
+    "teardown": ""
+  },
   "ado": {
     "organization": "",
     "project": "",

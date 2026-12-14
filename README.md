@@ -54,9 +54,38 @@ The reviewer hands a PR to a person when it contradicts a recorded decision, or 
 
 GitHub won't let an account approve its own PR, and the factory opens PRs as you, so the review is posted as a comment. Each factory review ends with a hidden `<!-- factory-review ... -->` marker that the router reads. Everything the factory posts carries such a marker, and that's how the router tells its comments from yours.
 
+## Isolation
+
+Workers run side by side, and you may have the app running yourself. When checks run the app, each worktree needs its own port and its own data, or they overwrite each other and yours. `isolation` in `.claude/factory.json` says how to give a worktree its own:
+
+```json
+"isolation": {
+  "ports": ["web"],
+  "env": {
+    "ASPNETCORE_ENVIRONMENT": "Development",
+    "ASPNETCORE_URLS": "https://localhost:{port:web}",
+    "ConnectionStrings__App": "Server=127.0.0.1,1433;Database=App_{slot};..."
+  },
+  "start": "docker compose up -d && dotnet run --project src/App --no-launch-profile",
+  "url": "https://localhost:{port:web}/",
+  "teardown": "docker compose exec -T sql sqlcmd ... -Q \"DROP DATABASE IF EXISTS [App_{slot}]\""
+}
+```
+
+- **Slot and ports.** Each worktree gets a slot, which is its folder's name in lowercase letters and digits, and a port for each name in `ports`, from 41000 to 41999. Ports are claimed in `~/.factory`, so worktrees of every repo on the machine share one pool, and a port something already listens on is skipped.
+- **Variables.** Agents run every repo command through `scripts/isolate.sh run`. It sets `env`, with `{slot}` and `{port:<name>}` filled in, plus `FACTORY_SLOT`, `FACTORY_PORT_<NAME>`, and `FACTORY_URL`.
+- **The app.** The tester starts it with `isolate.sh start`, which waits until `url` answers, and stops it with `isolate.sh stop`, which ends everything it started.
+- **Teardown.** When `cleanup.sh` or `release.sh` removes a worktree, `teardown` runs first with that worktree's variables, so its database goes with it. If that fails, as when Docker isn't running, the worktree is still removed, and the router's `isolate.sh sweep` tries again when it next starts.
+
+Without `isolation`, the tester won't start the app for a check, because its usual port and data may be yours. `/factory:init` looks at the repo and proposes a block. You can use it too: `isolate.sh start` in any worktree, the main one included, runs that copy on a port and data of its own.
+
+### Browser checks
+
+The tester drives a headless browser through `scripts/browser.mjs`, which uses playwright-core and the Chrome or Edge already installed. Each run starts its own browser, so testers never share one, and each person in a check has their own cookies. A run reports console errors, content security policy violations, failed requests, and HTTP errors as well as what the check found, and saves screenshots for the tester to look at. `/factory:init` checks for it and gives you the install command, which puts playwright-core (about 14 MB) in `~/.factory/browser`.
+
 ## Stopping and restarting
 
-You can stop the router and start it again later. On start it picks up tickets marked `factory-building`, `factory-needs-decision`, `factory-in-review`, or `factory-needs-human` whose ticket branch (`factory/<id>-...` by default) exists on this machine. An interrupted worker's leftover changes are committed to its branch, and a new worker continues from there. Tickets with those markers but no branch here are listed and left alone, since another machine may be working on them. The router creates a ticket's branch before marking it `factory-building`, so a ticket it started always has one. A worktree whose agent stopped before switching to its ticket branch is listed for you to remove.
+You can stop the router and start it again later. On start it picks up tickets marked `factory-building`, `factory-needs-decision`, `factory-in-review`, or `factory-needs-human` whose ticket branch (`factory/<id>-...` by default) exists on this machine. An interrupted worker's leftover changes are committed to its branch, and a new worker continues from there. Tickets with those markers but no branch here are listed and left alone, since another machine may be working on them. The router creates a ticket's branch before marking it `factory-building`, so a ticket it started always has one. A worktree whose agent stopped before switching to its ticket branch is listed for you to remove. It also runs `isolate.sh sweep`, which stops the apps of worktrees that are gone, runs their teardown, and frees their ports.
 
 ## Install
 
@@ -125,6 +154,7 @@ You can answer its decision questions and add tickets while work is running.
 | `review` | `person` leaves code review to people. `agent` has the reviewer review every PR and hand only some to a person. See Agent review |
 | `maxWorkers` | How many workers run at once |
 | `commands` | `setup`, `build`, `test`, and `e2e` commands for the repo. Leave any blank |
+| `isolation` | How each worktree gets its own ports and data: `ports`, `env`, `start`, `url`, and `teardown`. See Isolation. Leave it out if checks never run the app |
 | `ado` | Organization, project, repository, work item type, and which field holds the Eval. Needed when the tracker or the code host is ADO |
 | `files` | `dir`, the tickets folder (absolute, or relative to the repo's main worktree, and outside the repo), and `idPrefix`, the start of each ticket ID, such as `FL-` |
 
