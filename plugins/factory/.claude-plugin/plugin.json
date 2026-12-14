@@ -1,6 +1,6 @@
 {
   "name": "factory",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "license": "MIT",
   "description": "Router + workers software factory. One router session turns tracker tickets into reviewed pull requests through isolated worker agents."
 }

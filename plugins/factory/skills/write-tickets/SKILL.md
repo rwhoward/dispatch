@@ -74,3 +74,14 @@ A check states an action and a result that anyone can verify.
 ```
 
 If you can't write the check, the requirement isn't clear yet. Go back and ask.
+
+### Checks that need the running app or a browser
+
+When the repo's `.claude/factory.json` sets `isolation`, a tester can start the app on the worktree's own port and data, and drive a headless browser. These checks belong in the Eval like any other:
+
+- Give paths, not addresses: "sign in at `/dev/sign-in` as Priya", not "at `https://localhost:7192/dev/sign-in`". The tester's app runs on a port of its own.
+- Name the worktree's own data the same way: a database the check queries is the one `isolation.env` names, not the person's.
+- Say who does what, what they click, and what should show, so the tester can follow the steps without guessing.
+- Start the app in How to run with `isolate.sh start`, not the repo's usual run command.
+
+Without `isolation`, the tester won't start the app, so a check that needs it can't pass. Suggest setting `isolation` up with `/factory:init`. Otherwise, put those checks under a `## Before merging` heading after the Eval, for the person who merges.

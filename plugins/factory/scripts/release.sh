@@ -9,9 +9,12 @@
 # is aborted first, and unresolved conflicts or a rebase in progress are
 # refused, so conflict markers never get committed. Only touches paths under
 # .claude/worktrees/ that are on a ticket branch, meaning one that starts with
-# branchPrefix from .claude/factory.json (factory/ by default).
+# branchPrefix from .claude/factory.json (factory/ by default). The worktree's
+# isolation slot is torn down before it's removed, as in cleanup.sh: the new
+# worker gets a slot of its own.
 set -u
-. "$(dirname "$0")/worktree-lib.sh"
+here=$(dirname "$0")
+. "$here/worktree-lib.sh"
 prefix=$(factory_branch_prefix)
 
 status=0
@@ -61,6 +64,7 @@ for path in "$@"; do
     fi
   fi
   sha=$(git -C "$path" rev-parse HEAD)
+  bash "$here/isolate.sh" teardown "$path"
   if ! remove_worktree "$path"; then
     status=1
     continue
