@@ -14,11 +14,24 @@
     "test": "",
     "e2e": ""
   },
+  "isolation": {
+    "ports": ["web"],
+    "env": {
+      "PORT": "{port:web}"
+    },
+    "start": "",
+    "url": "http://localhost:{port:web}/",
+    "teardown": ""
+  },
   "ado": {
     "organization": "",
     "project": "",
     "repository": "",
     "workItemType": "User Story",
     "evalField": "Microsoft.VSTS.Common.AcceptanceCriteria"
+  },
+  "files": {
+    "dir": "",
+    "idPrefix": ""
   }
 }

@@ -5,9 +5,12 @@
 #
 # Removal is forced, so this only touches paths under .claude/worktrees/. A
 # worktree's branch is deleted only when it starts with the ticket branch
-# prefix (branchPrefix in .claude/factory.json, factory/ by default).
+# prefix (branchPrefix in .claude/factory.json, factory/ by default). Its
+# isolation slot is torn down first (isolate.sh teardown), which stops its app;
+# if that fails, the worktree is still removed and isolate.sh sweep retries.
 set -u
-. "$(dirname "$0")/worktree-lib.sh"
+here=$(dirname "$0")
+. "$here/worktree-lib.sh"
 prefix=$(factory_branch_prefix)
 
 status=0
@@ -17,6 +20,7 @@ for path in "$@"; do
     continue
   fi
   branch=$(git -C "$path" branch --show-current 2>/dev/null)
+  bash "$here/isolate.sh" teardown "$path"
   if ! remove_worktree "$path"; then
     status=1
     continue

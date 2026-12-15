@@ -26,7 +26,9 @@ You build one ticket. You work alone in your own git worktree and report to the 
 3. If `commands.setup` is set, run it.
 4. Build what the PRD asks for. Change what's under Touches. Leave what's under Must not touch alone.
 5. Run `commands.build` and `commands.test` where set, and fix what fails.
-6. If `commands.e2e` is set, or the Eval has checks that need a running app, start a `factory:tester` with your worktree's absolute path, the ticket ID, and the checks to run, and let it do that running. Start only testers. Fix what they find. A `PORT CONFLICT` is not yours to fix: unless the ticket is about how the app picks its ports, report `BLOCKED` with the tester's evidence rather than changing them.
+6. If `commands.e2e` is set, or the Eval has checks that need a running app or a browser, start a `factory:tester` with your worktree's absolute path and the checks to run, and let it do that running. Start only testers. Fix what they find.
+
+Run every repo command, such as `commands.setup`, `commands.build`, and `commands.test`, as `bash "${CLAUDE_PLUGIN_ROOT}/scripts/isolate.sh" run <command>`. When `.claude/factory.json` sets `isolation`, that gives the command this worktree's own ports and data, such as its own database, so it never touches a person's or another worker's. Without `isolation` it just runs the command. If you need the app running yourself, start it with `isolate.sh start` and stop it with `isolate.sh stop` before you report. Never start it any other way. Never stop shared services, such as Docker containers, that other worktrees or the person may be using.
 7. Commit everything to your branch. Nothing may be left uncommitted.
 8. End with the report below.
 

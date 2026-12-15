@@ -8,7 +8,7 @@ A Claude Code plugin for the router + workers pattern. You talk to one router se
 You
  │  one conversation
  ▼
-Router ◄──► Tracker (GitHub Issues or ADO Boards)
+Router ◄──► Tracker (GitHub Issues, ADO Boards, or a local folder)
  │  picks ready tickets, judges results, asks you only for decisions
  ├──► Worker (own worktree) ──► Tester
  ├──► Worker (own worktree) ──► Tester
@@ -18,7 +18,7 @@ Router ◄──► Tracker (GitHub Issues or ADO Boards)
  └──► Watchdog script (flags worktrees that go quiet, and wakes the router to check open PRs)
 ```
 
-Tickets carry a status marker: a label on GitHub, a tag on ADO.
+Tickets carry a status marker: a label on GitHub, a tag on ADO, or the Status row in a local ticket file.
 
 | Marker | Meaning |
 |---|---|
@@ -54,9 +54,40 @@ The reviewer hands a PR to a person when it contradicts a recorded decision, or 
 
 GitHub won't let an account approve its own PR, and the factory opens PRs as you, so the review is posted as a comment. Each factory review ends with a hidden `<!-- factory-review ... -->` marker that the router reads. Everything the factory posts carries such a marker, and that's how the router tells its comments from yours.
 
+## Isolation
+
+Workers run side by side, and you may have the app running yourself. When checks run the app, each worktree needs its own port and its own data, or they overwrite each other and yours. `isolation` in `.claude/factory.json` says how to give a worktree its own:
+
+```json
+"isolation": {
+  "ports": ["web"],
+  "env": {
+    "ASPNETCORE_ENVIRONMENT": "Development",
+    "ASPNETCORE_URLS": "https://localhost:{port:web}",
+    "ConnectionStrings__App": "Server=127.0.0.1,1433;Database=App_{slot};..."
+  },
+  "start": "docker compose up -d && dotnet run --project src/App --no-launch-profile",
+  "url": "https://localhost:{port:web}/",
+  "teardown": "docker compose exec -T sql sqlcmd ... -Q \"DROP DATABASE IF EXISTS [App_{slot}]\""
+}
+```
+
+- **Slot and ports.** Each worktree gets a slot, which is its folder's name in lowercase letters and digits, and a port for each name in `ports`, from 41000 to 41999. Ports are claimed in `~/.factory`, so worktrees of every repo on the machine share one pool, and a port something already listens on is skipped.
+- **Variables.** Agents run every repo command through `scripts/isolate.sh run`. It sets `env`, with `{slot}` and `{port:<name>}` filled in, plus `FACTORY_SLOT`, `FACTORY_PORT_<NAME>`, and `FACTORY_URL`.
+- **The app.** The tester starts it with `isolate.sh start`, which waits until `url` answers, and stops it with `isolate.sh stop`, which ends everything it started.
+- **Teardown.** When `cleanup.sh` or `release.sh` removes a worktree, `teardown` runs first with that worktree's variables, so its database goes with it. If that fails, as when Docker isn't running, the worktree is still removed, and the router's `isolate.sh sweep` tries again when it next starts.
+
+Without `isolation`, the tester won't start the app for a check, because its usual port and data may be yours. `/factory:init` looks at the repo and proposes a block. You can use it too: `isolate.sh start` in any worktree, the main one included, runs that copy on a port and data of its own.
+
+Sign-in methods with registered redirect URLs, such as OAuth, usually won't work on a worktree's port. Give testers a test sign-in instead.
+
+### Browser checks
+
+The tester drives a headless browser through `scripts/browser.mjs`, which uses playwright-core and the Chrome or Edge already installed. Each run starts its own browser, so testers never share one, and each person in a check has their own cookies. A run reports console errors, content security policy violations, failed requests, and HTTP errors as well as what the check found, and saves screenshots for the tester to look at. `/factory:init` checks for it and gives you the install command, which puts playwright-core (about 14 MB) in `~/.factory/browser`.
+
 ## Stopping and restarting
 
-You can stop the router and start it again later. On start it picks up tickets marked `factory-building`, `factory-needs-decision`, `factory-in-review`, or `factory-needs-human` whose ticket branch (`factory/<id>-...` by default) exists on this machine. An interrupted worker's leftover changes are committed to its branch, and a new worker continues from there. Tickets with those markers but no branch here are listed and left alone, since another machine may be working on them. The router creates a ticket's branch before marking it `factory-building`, so a ticket it started always has one. A worktree whose agent stopped before switching to its ticket branch is listed for you to remove.
+You can stop the router and start it again later. On start it picks up tickets marked `factory-building`, `factory-needs-decision`, `factory-in-review`, or `factory-needs-human` whose ticket branch (`factory/<id>-...` by default) exists on this machine. An interrupted worker's leftover changes are committed to its branch, and a new worker continues from there. Tickets with those markers but no branch here are listed and left alone, since another machine may be working on them. The router creates a ticket's branch before marking it `factory-building`, so a ticket it started always has one. A worktree whose agent stopped before switching to its ticket branch is listed for you to remove. It also runs `isolate.sh sweep`, which stops the apps of worktrees that are gone, runs their teardown, and frees their ports.
 
 ## Install
 
@@ -78,7 +109,7 @@ In Claude Code, inside the repo:
 /factory:init
 ```
 
-It detects what it can, writes `.claude/factory.json`, checks that `gh` or `az` is ready, and creates the GitHub labels. Commit `.claude/factory.json` so everyone on the repo shares it.
+It detects what it can, writes `.claude/factory.json`, checks that `gh` or `az` is ready, and creates the GitHub labels. Commit `.claude/factory.json` so everyone on the repo shares it. With the files tracker you can keep it local instead, listed in `.git/info/exclude`: worktrees read the main worktree's copy.
 
 ## Use it
 
@@ -116,7 +147,7 @@ You can answer its decision questions and add tickets while work is running.
 
 | Setting | Values |
 |---|---|
-| `tracker` | `github` or `ado` |
+| `tracker` | `github`, `ado`, or `files` |
 | `codeHost` | `github` or `azure-repos` |
 | `baseBranch` | The branch work starts from and PRs target |
 | `branchPrefix` | Start of every ticket branch's name, so ticket 12 is built on `<branchPrefix>12-<slug>`. Defaults to `factory/` |
@@ -126,19 +157,24 @@ You can answer its decision questions and add tickets while work is running.
 | `maxWorkers` | How many workers run at once |
 | `idlePoll` | Minutes between checks for new `factory-ready` tickets while the router has nothing to do. `0`, or leaving it out, turns this off, and the router waits for you instead |
 | `commands` | `setup`, `build`, `test`, and `e2e` commands for the repo. Leave any blank |
-| `ado` | Organization, project, repository, work item type, and which field holds the Eval |
+| `isolation` | How each worktree gets its own ports and data: `ports`, `env`, `start`, `url`, and `teardown`. See Isolation. Leave it out if checks never run the app |
+| `ado` | Organization, project, repository, work item type, and which field holds the Eval. Needed when the tracker or the code host is ADO |
+| `files` | `dir`, the tickets folder (absolute, or relative to the repo's main worktree, and outside the repo), and `idPrefix`, the start of each ticket ID, such as `FL-` |
 
 ## How each tracker stores a ticket
 
-| | GitHub Issues | Azure DevOps Boards |
-|---|---|---|
-| PRD | Issue body | Description |
-| Eval | Issue body | Acceptance Criteria, or Description on the Basic process |
-| Status | Labels | Tags |
-| Dependencies | `Blocked by: #12` line in the body | Predecessor links |
-| Closes on | PR merge, through `Closes #12` | PR completion, through the linked work item |
+| | GitHub Issues | Azure DevOps Boards | Files |
+|---|---|---|---|
+| PRD | Issue body | Description | `## PRD` in `<dir>/<id>-<slug>.md` |
+| Eval | Issue body | Acceptance Criteria, or Description on the Basic process | `## Eval` in the same file |
+| Status | Labels | Tags | The `Status` row of the file's table |
+| Dependencies | `Blocked by: #12` line in the body | Predecessor links | The `Waits on` row |
+| Comments | Issue comments | Discussion | `## Log` at the end of the file |
+| Closes on | PR merge, through `Closes #12` | PR completion, through the linked work item | The router closes it when its PR merges |
 
 ADO boards with code on GitHub also work: set `tracker` to `ado` and `codeHost` to `github`. That needs the Azure Boards app connected to the GitHub repo.
+
+The files tracker keeps tickets out of any hosted tracker: Markdown files in a folder on your machine, read and changed through `plugins/factory/scripts/tickets.sh`. PRs still go to the code host, with a `Ticket: <id>` line instead of a link. People can edit the files by hand, including setting `factory-ready`. The folder belongs to one machine, so routers on two machines don't share it.
 
 ## Changing it
 
@@ -164,20 +200,13 @@ bash tests/cleanup.test.sh
 bash tests/release.test.sh
 ```
 
-## Running the app during checks
+```bash
+bash tests/tickets.test.sh
+```
 
-When an Eval needs a running app, a tester starts one inside its worker's worktree. That copy runs beside your own dev server and beside other workers' copies, all on one machine. An app with fixed dev ports can't start a second copy, so those checks fail on a port conflict that has nothing to do with the change. Waiting and retrying doesn't help, because your own dev server rarely stops.
-
-The fix belongs in the app, not the factory. Before running more than one worker on checks like these, make the app able to run several copies at once:
-
-- **Ports from the environment.** Read every port the dev setup uses, including proxy targets, from variables, with today's values as defaults so the usual dev command doesn't change.
-- **A port per ticket.** Add a dev command that takes the ticket number and picks ports from it, such as a base port plus the number modulo 100. Anyone can then tell which copy is which, and two workers don't collide. Keep port changes strict: a copy that finds its port taken should fail with the port's name, not quietly move to another one its proxy and URLs don't point at.
-- **A hostname per copy**, such as `w<ticket>.localhost`. Browsers keep cookies per host, not per port, so copies on one host share sign-ins and a worker's test sign-in can replace yours. Most browsers resolve any `*.localhost` name to the local machine; some dev servers must be told to accept those hosts.
-- **Say so in the repo's instructions** (`CLAUDE.md` or `AGENTS.md`): the command to run a copy for a ticket, and that agents never stop a process they didn't start.
-
-Sign-in methods with registered redirect URLs, such as OAuth, usually won't work on the extra copies. Give testers a test sign-in instead.
-
-The tester follows the repo's instructions for starting a copy and gets the ticket ID from its worker. If a port is still taken, it reports the conflict instead of stopping whatever holds the port, and the worker hands it to you as `BLOCKED`.
+```bash
+bash tests/idle-timer.test.sh
+```
 
 ## Safety
 
