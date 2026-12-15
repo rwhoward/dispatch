@@ -26,7 +26,7 @@ Rough and finished tickets both carry `factory-draft`. A rough ticket has no Eva
 4. Ask the user about every open decision, one question at a time, until none remain. Offer concrete options and your recommendation.
 5. Show the user the ticket titles and what each waits on, and adjust until they agree.
 6. Run `create` for each ticket, in dependency order, then `add-blocker` for each dependency.
-7. List the tickets with links. Tell the user they're in `factory-draft`, and that setting `factory-ready` on a ticket is what lets the router build it. Leave that step to them.
+7. List the tickets with links, then offer to mark tickets ready, as below.
 
 ## Backlog
 
@@ -38,6 +38,7 @@ The aim is a list the user can see, order, and pick from. Settle no details yet:
 4. Show the user the titles, grouped the way the roadmap groups them, with what each waits on. Adjust until they agree.
 5. Run `create-rough` for each, in dependency order, then `add-blocker` for each dependency.
 6. List the tickets with links, and tell the user to refine the ones they want built next with `/factory:write-tickets <id>`.
+7. Offer to mark tickets ready, as below. The tickets you just made are rough, so offer only finished ones that were already there.
 
 ## Refine
 
@@ -46,7 +47,17 @@ The aim is a list the user can see, order, and pick from. Settle no details yet:
 3. Ask about every open question the ticket lists, and every other open decision, as in Write step 4.
 4. If the work turns out to be more than one PR, split it: the named ticket becomes the first, and `create` makes the rest. Agree the split with the user first.
 5. Write the finished ticket in the ticket format, keeping its title unless the user agrees a better one, and save it with `edit-body`. Move anything the rough ticket said that still matters into the right section.
-6. List what you refined with links, and remind the user that setting `factory-ready` is theirs to do.
+6. List what you refined with links, then offer to mark tickets ready, as below.
+
+## Offer to mark tickets ready
+
+`factory-ready` is what lets the router build a ticket, so it's the user's call. Ask them, and never set it without their answer.
+
+1. Run `list factory-draft`, then `show <id>` for each ticket you didn't write or refine this time. Keep the finished ones, meaning those with an Eval. The tickets you just wrote or refined are finished already.
+2. If there are none, tell the user their tickets stay in `factory-draft` until they're refined, and stop.
+3. Otherwise list the finished tickets, those from this session first, each with its link and any open blockers. A blocked ticket can still be marked ready: the router holds it until its blockers close.
+4. Ask which ones to move to `factory-ready`. Let them answer all, some, or none, and don't pick for them.
+5. Run `set-status <id> factory-draft factory-ready` for each ticket they name, and only those. Tell them which moved and which stayed in `factory-draft`, and that the router builds ready tickets the next time it looks.
 
 ## What each section holds
 
