@@ -1,6 +1,6 @@
-# Factory
+# Dispatch
 
-A Claude Code plugin for the router + workers pattern. You talk to one router session. It takes tickets from GitHub Issues or Azure DevOps Boards, hands each one to a worker in its own git worktree, and comes back with pull requests. You review them yourself, or let the factory's reviewer review and merge them and send you only the ones that need a person.
+A Claude Code plugin for the router + workers pattern. You talk to one router session. It takes tickets from GitHub Issues or Azure DevOps Boards, hands each one to a worker in its own git worktree, and comes back with pull requests. You review them yourself, or let Dispatch's reviewer review and merge them and send you only the ones that need a person.
 
 ## How it works
 
@@ -22,12 +22,12 @@ Tickets carry a status marker: a label on GitHub, a tag on ADO, or the Status ro
 
 | Marker | Meaning |
 |---|---|
-| `factory-draft` | Still being written |
-| `factory-ready` | Cleared to build. Only a person sets this |
-| `factory-building` | A worker has it |
-| `factory-needs-decision` | Waiting on a person |
-| `factory-in-review` | PR open and checker passed |
-| `factory-needs-human` | The reviewer handed the PR to a person |
+| `dispatch-draft` | Still being written |
+| `dispatch-ready` | Cleared to build. Only a person sets this |
+| `dispatch-building` | A worker has it |
+| `dispatch-needs-decision` | Waiting on a person |
+| `dispatch-in-review` | PR open and checker passed |
+| `dispatch-needs-human` | The reviewer handed the PR to a person |
 
 A ticket is done when it closes, which happens when its PR merges.
 
@@ -38,7 +38,7 @@ While a PR is in review, the router checks it each time the watchdog exits, abou
 - **A merged PR** closes the ticket if the code host didn't, and its worktree is removed.
 - **A PR closed without merging** becomes a decision for you.
 
-On GitHub, only comments from people with write access to the repo count as feedback, and approvals don't count. Once a worker has dealt with the feedback, the router posts a short "Factory sent this feedback to a worker" comment on the PR, so the same feedback isn't sent twice. If the router stops before posting it, the feedback goes to the next worker, so it may be sent again but it isn't lost.
+On GitHub, only comments from people with write access to the repo count as feedback, and approvals don't count. Once a worker has dealt with the feedback, the router posts a short "Dispatch sent this feedback to a worker" comment on the PR, so the same feedback isn't sent twice. If the router stops before posting it, the feedback goes to the next worker, so it may be sent again but it isn't lost.
 
 Commits that others push to a PR's branch, such as a reviewer's committed suggestion, are merged in before the worker or merger continues.
 
@@ -48,15 +48,15 @@ With `review` set to `agent`, a reviewer agent reads each PR once the checker pa
 
 - **Approve.** With `landing` set to `auto-merge`, the router merges once CI passes, using `mergeMethod`, and only if nobody pushed after the review.
 - **Changes.** The findings go back to the ticket's worker, which still has its context. The fix goes through the merger and checker again, and a new reviewer reviews the result, so no reviewer judges its own earlier advice. That's one of the worker's three rounds.
-- **Needs a person.** The ticket moves to `factory-needs-human` and the router tells you why. You merge it, or comment and your comment goes to the worker. Once a PR has gone to a person it stays theirs: the router never merges it, even after later fixes are approved.
+- **Needs a person.** The ticket moves to `dispatch-needs-human` and the router tells you why. You merge it, or comment and your comment goes to the worker. Once a PR has gone to a person it stays theirs: the router never merges it, even after later fixes are approved.
 
-The reviewer hands a PR to a person when it contradicts a recorded decision, or when it touches an area your repo's `.claude/factory-review.md` says a person must see. Everything else it settles itself. That file also says where the repo records its decisions and what else every review should check. `/factory:init` writes a starting one.
+The reviewer hands a PR to a person when it contradicts a recorded decision, or when it touches an area your repo's `.claude/dispatch-review.md` says a person must see. Everything else it settles itself. That file also says where the repo records its decisions and what else every review should check. `/dispatch:init` writes a starting one.
 
-GitHub won't let an account approve its own PR, and the factory opens PRs as you, so the review is posted as a comment. Each factory review ends with a hidden `<!-- factory-review ... -->` marker that the router reads. Everything the factory posts carries such a marker, and that's how the router tells its comments from yours.
+GitHub won't let an account approve its own PR, and Dispatch opens PRs as you, so the review is posted as a comment. Each dispatch review ends with a hidden `<!-- dispatch-review ... -->` marker that the router reads. Everything Dispatch posts carries such a marker, and that's how the router tells its comments from yours.
 
 ## Isolation
 
-Workers run side by side, and you may have the app running yourself. When checks run the app, each worktree needs its own port and its own data, or they overwrite each other and yours. `isolation` in `.claude/factory.json` says how to give a worktree its own:
+Workers run side by side, and you may have the app running yourself. When checks run the app, each worktree needs its own port and its own data, or they overwrite each other and yours. `isolation` in `.claude/dispatch.json` says how to give a worktree its own:
 
 ```json
 "isolation": {
@@ -72,33 +72,33 @@ Workers run side by side, and you may have the app running yourself. When checks
 }
 ```
 
-- **Slot and ports.** Each worktree gets a slot, which is its folder's name in lowercase letters and digits, and a port for each name in `ports`, from 41000 to 41999. Ports are claimed in `~/.factory`, so worktrees of every repo on the machine share one pool, and a port something already listens on is skipped.
-- **Variables.** Agents run every repo command through `scripts/isolate.sh run`. It sets `env`, with `{slot}` and `{port:<name>}` filled in, plus `FACTORY_SLOT`, `FACTORY_PORT_<NAME>`, and `FACTORY_URL`.
+- **Slot and ports.** Each worktree gets a slot, which is its folder's name in lowercase letters and digits, and a port for each name in `ports`, from 41000 to 41999. Ports are claimed in `~/.dispatch`, so worktrees of every repo on the machine share one pool, and a port something already listens on is skipped.
+- **Variables.** Agents run every repo command through `scripts/isolate.sh run`. It sets `env`, with `{slot}` and `{port:<name>}` filled in, plus `DISPATCH_SLOT`, `DISPATCH_PORT_<NAME>`, and `DISPATCH_URL`.
 - **The app.** The tester starts it with `isolate.sh start`, which waits until `url` answers, and stops it with `isolate.sh stop`, which ends everything it started.
 - **Teardown.** When `cleanup.sh` or `release.sh` removes a worktree, `teardown` runs first with that worktree's variables, so its database goes with it. If that fails, as when Docker isn't running, the worktree is still removed, and the router's `isolate.sh sweep` tries again when it next starts.
 
-Without `isolation`, the tester won't start the app for a check, because its usual port and data may be yours. `/factory:init` looks at the repo and proposes a block. You can use it too: `isolate.sh start` in any worktree, the main one included, runs that copy on a port and data of its own.
+Without `isolation`, the tester won't start the app for a check, because its usual port and data may be yours. `/dispatch:init` looks at the repo and proposes a block. You can use it too: `isolate.sh start` in any worktree, the main one included, runs that copy on a port and data of its own.
 
 Sign-in methods with registered redirect URLs, such as OAuth, usually won't work on a worktree's port. Give testers a test sign-in instead.
 
 ### Browser checks
 
-The tester drives a headless browser through `scripts/browser.mjs`, which uses playwright-core and the Chrome or Edge already installed. Each run starts its own browser, so testers never share one, and each person in a check has their own cookies. A run reports console errors, content security policy violations, failed requests, and HTTP errors as well as what the check found, and saves screenshots for the tester to look at. `/factory:init` checks for it and gives you the install command, which puts playwright-core (about 14 MB) in `~/.factory/browser`.
+The tester drives a headless browser through `scripts/browser.mjs`, which uses playwright-core and the Chrome or Edge already installed. Each run starts its own browser, so testers never share one, and each person in a check has their own cookies. A run reports console errors, content security policy violations, failed requests, and HTTP errors as well as what the check found, and saves screenshots for the tester to look at. `/dispatch:init` checks for it and gives you the install command, which puts playwright-core (about 14 MB) in `~/.dispatch/browser`.
 
 ## Stopping and restarting
 
-You can stop the router and start it again later. On start it picks up tickets marked `factory-building`, `factory-needs-decision`, `factory-in-review`, or `factory-needs-human` whose ticket branch (`factory/<id>-...` by default) exists on this machine. An interrupted worker's leftover changes are committed to its branch, and a new worker continues from there. Tickets with those markers but no branch here are listed and left alone, since another machine may be working on them. The router creates a ticket's branch before marking it `factory-building`, so a ticket it started always has one. A worktree whose agent stopped before switching to its ticket branch is listed for you to remove. It also runs `isolate.sh sweep`, which stops the apps of worktrees that are gone, runs their teardown, and frees their ports.
+You can stop the router and start it again later. On start it picks up tickets marked `dispatch-building`, `dispatch-needs-decision`, `dispatch-in-review`, or `dispatch-needs-human` whose ticket branch (`dispatch/<id>-...` by default) exists on this machine. An interrupted worker's leftover changes are committed to its branch, and a new worker continues from there. Tickets with those markers but no branch here are listed and left alone, since another machine may be working on them. The router creates a ticket's branch before marking it `dispatch-building`, so a ticket it started always has one. A worktree whose agent stopped before switching to its ticket branch is listed for you to remove. It also runs `isolate.sh sweep`, which stops the apps of worktrees that are gone, runs their teardown, and frees their ports.
 
 ## Install
 
 Add this repo as a plugin marketplace, using its GitHub `owner/repo` or the path to a local clone:
 
 ```bash
-claude plugin marketplace add <owner>/factory
+claude plugin marketplace add <owner>/dispatch
 ```
 
 ```bash
-claude plugin install factory@factory-marketplace
+claude plugin install dispatch@dispatch-marketplace
 ```
 
 ## Set up a repo
@@ -106,35 +106,35 @@ claude plugin install factory@factory-marketplace
 In Claude Code, inside the repo:
 
 ```text
-/factory:init
+/dispatch:init
 ```
 
-It detects what it can, writes `.claude/factory.json`, checks that `gh` or `az` is ready, and creates the GitHub labels. Commit `.claude/factory.json` so everyone on the repo shares it. With the files tracker you can keep it local instead, listed in `.git/info/exclude`: worktrees read the main worktree's copy.
+It detects what it can, writes `.claude/dispatch.json`, checks that `gh` or `az` is ready, and creates the GitHub labels. Commit `.claude/dispatch.json` so everyone on the repo shares it. With the files tracker you can keep it local instead, listed in `.git/info/exclude`: worktrees read the main worktree's copy.
 
 ## Use it
 
-1. Write tickets. It reads the code, asks about every open decision, and creates tickets as `factory-draft`. Or sketch a whole roadmap first as rough tickets, and refine each one when you want it built:
+1. Write tickets. It reads the code, asks about every open decision, and creates tickets as `dispatch-draft`. Or sketch a whole roadmap first as rough tickets, and refine each one when you want it built:
 
    ```text
-   /factory:write-tickets <what to build, or a path to a PRD>
+   /dispatch:write-tickets <what to build, or a path to a PRD>
    ```
 
    ```text
-   /factory:write-tickets backlog <the roadmap, or a path to it>
+   /dispatch:write-tickets backlog <the roadmap, or a path to it>
    ```
 
    ```text
-   /factory:write-tickets <ticket id to refine>
+   /dispatch:write-tickets <ticket id to refine>
    ```
 
    Rough tickets have no Eval, and the router won't build a ticket without one.
 
-2. Review the tickets. When write-tickets finishes, it lists every finished draft and asks which to move to `factory-ready`; it moves only the ones you name. You can also set `factory-ready` yourself later.
+2. Review the tickets. When write-tickets finishes, it lists every finished draft and asks which to move to `dispatch-ready`; it moves only the ones you name. You can also set `dispatch-ready` yourself later.
 
 3. Start the router:
 
    ```bash
-   claude --agent factory:router --permission-mode auto
+   claude --agent dispatch:router --permission-mode auto
    ```
 
 4. Tell it what to do, such as "run whatever's ready" or "build 12 and 14". It comes back when it needs a decision or a PR is ready.
@@ -143,19 +143,19 @@ You can answer its decision questions and add tickets while work is running.
 
 ## Settings
 
-`.claude/factory.json` in each repo:
+`.claude/dispatch.json` in each repo:
 
 | Setting | Values |
 |---|---|
 | `tracker` | `github`, `ado`, or `files` |
 | `codeHost` | `github` or `azure-repos` |
 | `baseBranch` | The branch work starts from and PRs target |
-| `branchPrefix` | Start of every ticket branch's name, so ticket 12 is built on `<branchPrefix>12-<slug>`. Defaults to `factory/` |
+| `branchPrefix` | Start of every ticket branch's name, so ticket 12 is built on `<branchPrefix>12-<slug>`. Defaults to `dispatch/` |
 | `landing` | `pr` leaves merging to a person. `auto-merge` merges after the checker and the PR's CI checks pass. Branch protection still applies: the merge fails rather than bypassing it |
-| `mergeMethod` | How the factory merges a PR: `merge` (a merge commit), `squash`, or `rebase`. Defaults to `merge` |
+| `mergeMethod` | How Dispatch merges a PR: `merge` (a merge commit), `squash`, or `rebase`. Defaults to `merge` |
 | `review` | `person` leaves code review to people. `agent` has the reviewer review every PR and hand only some to a person. See Agent review |
 | `maxWorkers` | How many workers run at once |
-| `idlePoll` | Minutes between checks for new `factory-ready` tickets while the router has nothing to do. `0`, or leaving it out, turns this off, and the router waits for you instead |
+| `idlePoll` | Minutes between checks for new `dispatch-ready` tickets while the router has nothing to do. `0`, or leaving it out, turns this off, and the router waits for you instead |
 | `commands` | `setup`, `build`, `test`, and `e2e` commands for the repo. Leave any blank |
 | `isolation` | How each worktree gets its own ports and data: `ports`, `env`, `start`, `url`, and `teardown`. See Isolation. Leave it out if checks never run the app |
 | `ado` | Organization, project, repository, work item type, and which field holds the Eval. Needed when the tracker or the code host is ADO |
@@ -174,18 +174,18 @@ You can answer its decision questions and add tickets while work is running.
 
 ADO boards with code on GitHub also work: set `tracker` to `ado` and `codeHost` to `github`. That needs the Azure Boards app connected to the GitHub repo.
 
-The files tracker keeps tickets out of any hosted tracker: Markdown files in a folder on your machine, read and changed through `plugins/factory/scripts/tickets.sh`. PRs still go to the code host, with a `Ticket: <id>` line instead of a link. People can edit the files by hand, including setting `factory-ready`. The folder belongs to one machine, so routers on two machines don't share it.
+The files tracker keeps tickets out of any hosted tracker: Markdown files in a folder on your machine, read and changed through `plugins/dispatch/scripts/tickets.sh`. PRs still go to the code host, with a `Ticket: <id>` line instead of a link. People can edit the files by hand, including setting `dispatch-ready`. The folder belongs to one machine, so routers on two machines don't share it.
 
 ## Changing it
 
-- **Models and effort:** the frontmatter in `plugins/factory/agents/`. Everything starts on Opus. Sonnet costs less for long runs, but the reviewer decides what merges without a person, so keep it on the strongest model you can.
+- **Models and effort:** the frontmatter in `plugins/dispatch/agents/`. Everything starts on Opus. Sonnet costs less for long runs, but the reviewer decides what merges without a person, so keep it on the strongest model you can.
 - **How agents behave:** the body of each agent file.
-- **Another tracker:** add an adapter to `plugins/factory/skills/tracker/references/` with the operations listed in that skill, and add it to the skill's list.
+- **Another tracker:** add an adapter to `plugins/dispatch/skills/tracker/references/` with the operations listed in that skill, and add it to the skill's list.
 
 After changing the plugin, validate it and run the tests:
 
 ```bash
-claude plugin validate plugins/factory
+claude plugin validate plugins/dispatch
 ```
 
 ```bash
@@ -210,10 +210,10 @@ bash tests/idle-timer.test.sh
 
 ## Safety
 
-- **`factory-ready` directs the agents.** Anyone who can set it can tell them what to build, so keep that permission to people you trust.
+- **`dispatch-ready` directs the agents.** Anyone who can set it can tell them what to build, so keep that permission to people you trust.
 - **Agents act on the PRD and Eval only.** Ticket comments are left out because anyone can comment on a public issue.
 - **`landing: pr` keeps a person in the loop.** Branch protection on your base branch is still worth having.
-- **`review: agent` with `auto-merge` merges code no person has read.** What reaches you depends on the reviewer's judgment and on what your `.claude/factory-review.md` lists. Without branch protection, as on a free private GitHub repo, nothing on the code host stops a merge: only the router's instructions do.
+- **`review: agent` with `auto-merge` merges code no person has read.** What reaches you depends on the reviewer's judgment and on what your `.claude/dispatch-review.md` lists. Without branch protection, as on a free private GitHub repo, nothing on the code host stops a merge: only the router's instructions do.
 - **The router's limits are partly instructions.** It has no Write or Edit tools, but it does have Bash for tracker commands.
 - **Auto mode isn't a guarantee.** It reviews each action with a classifier, and your organization's admins can turn it off.
 
@@ -223,12 +223,12 @@ Tested on Claude Code 2.1.317 on Windows, in throwaway repos with a stub `gh` an
 
 | Area | Status |
 |---|---|
-| Router to worker to merger to checker, ending in `factory-in-review` | Tested |
+| Router to worker to merger to checker, ending in `dispatch-in-review` | Tested |
 | Worktree isolation, tester started by a worker | Tested |
 | Worker stops for a decision, then a resume in the same worktree | Tested |
 | Router catching an open decision before starting a worker | Tested |
 | Watchdog, idle timer, cleanup, and release scripts | Tested, with `tests/` |
-| `/factory:init`, `/factory:write-tickets`, plugin install | Tested |
+| `/dispatch:init`, `/dispatch:write-tickets`, plugin install | Tested |
 | `gh` read commands | Run for real against a public repo, except the `pr-status` write-access check and the reworked `HANDLED` and review filters. Their `jq` was only checked against sample JSON |
 | `gh` write commands | Not run for real yet |
 | Restart pickup, the PR review loop, and the round limit | Not run yet |
@@ -236,7 +236,7 @@ Tested on Claude Code 2.1.317 on Windows, in throwaway repos with a stub `gh` an
 | Two or more workers at once, merge conflicts, a blocker unblocking a ticket | Not run yet |
 | `auto-merge` landing | Not run yet |
 | The router's idle poll | Not run yet |
-| The reviewer, `factory-needs-human`, and the `pr-review` and `last-review` commands | Not run yet. Their `jq` was only checked to parse |
+| The reviewer, `dispatch-needs-human`, and the `pr-review` and `last-review` commands | Not run yet. Their `jq` was only checked to parse |
 | ADO Boards and Azure Repos adapters | Not run yet. Written from the Azure CLI docs |
 
 ## Limits
@@ -247,7 +247,7 @@ Tested on Claude Code 2.1.317 on Windows, in throwaway repos with a stub `gh` an
 - A worker gets three rounds of fixes for gaps, checker failures, reviewer findings, and failed CI before the ticket is marked blocked. The count starts over when the router restarts.
 - The watchdog watches for file activity. A long test run that changes no files can get flagged, and the router then just asks that worker for its status.
 - On ADO, only tags change. The work item's State doesn't move, so board columns don't follow the ticket until its PR completes.
-- Run one router per repo at a time. Nothing enforces this, so two routers can pick up the same `factory-ready` ticket.
+- Run one router per repo at a time. Nothing enforces this, so two routers can pick up the same `dispatch-ready` ticket.
 - Gitignored files such as `.env` aren't copied into worktrees unless they're listed in `.worktreeinclude`.
 - Agent teams aren't used. Workers don't talk to each other, and everything goes through the router.
 

@@ -3,7 +3,7 @@
 # Run with: bash tests/watchdog.test.sh
 set -u
 
-script="$(cd "$(dirname "$0")/.." && pwd)/plugins/factory/scripts/watchdog.sh"
+script="$(cd "$(dirname "$0")/.." && pwd)/plugins/dispatch/scripts/watchdog.sh"
 repo="$(mktemp -d)"
 failures=0
 
@@ -31,8 +31,8 @@ run() { bash "$script" --once 20 2>&1; }
 
 check "no worktrees means no report" "" "$(run)"
 
-git worktree add -q -b factory/1-a .claude/worktrees/agent-a
-git worktree add -q -b factory/2-b .claude/worktrees/agent-b
+git worktree add -q -b dispatch/1-a .claude/worktrees/agent-a
+git worktree add -q -b dispatch/2-b .claude/worktrees/agent-b
 git worktree add -q -b unrelated ../"$(basename "$repo")-outside"
 check "recent worktrees are not reported" "" "$(run)"
 
@@ -42,7 +42,7 @@ touch -d "$old" ../"$(basename "$repo")-outside"/file.txt
 
 first="$(run)"
 check "quiet worktree is reported" "QUIET" "$first"
-check "report names the branch" "branch=factory/1-a" "$first"
+check "report names the branch" "branch=dispatch/1-a" "$first"
 case "$first" in
   *agent-b*) check "active worktree stays out of the report" "" "$first" ;;
   *) echo "ok   - active worktree stays out of the report" ;;
@@ -56,7 +56,7 @@ check "a quiet worktree is reported only once" "" "$(run)"
 
 echo two > .claude/worktrees/agent-a/new.txt
 touch -d "$old" .claude/worktrees/agent-a/new.txt
-check "new work makes it reportable again" "branch=factory/1-a" "$(run)"
+check "new work makes it reportable again" "branch=dispatch/1-a" "$(run)"
 
 # The looping form must stop by itself, because background commands get killed.
 exit_out="$(timeout 10 bash "$script" 0 20 0 2>&1)"

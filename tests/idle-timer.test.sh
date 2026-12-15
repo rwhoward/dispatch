@@ -3,7 +3,7 @@
 # Run with: bash tests/idle-timer.test.sh
 set -u
 
-script="$(cd "$(dirname "$0")/.." && pwd)/plugins/factory/scripts/idle-timer.sh"
+script="$(cd "$(dirname "$0")/.." && pwd)/plugins/dispatch/scripts/idle-timer.sh"
 repo="$(mktemp -d)"
 failures=0
 
@@ -17,7 +17,7 @@ check() { # name, expected substring, actual
 
 cd "$repo" || exit 1
 git init -q -b main
-state="$(git rev-parse --git-common-dir)/factory-idle-last-check"
+state="$(git rev-parse --git-common-dir)/dispatch-idle-last-check"
 
 run() { timeout 10 bash "$script" "$@" 2>&1; }
 

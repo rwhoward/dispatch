@@ -1,0 +1,6 @@
+{
+  "name": "dispatch",
+  "version": "0.5.0",
+  "license": "MIT",
+  "description": "Router + workers for Claude Code. One router session turns tracker tickets into reviewed pull requests through isolated worker agents."
+}
