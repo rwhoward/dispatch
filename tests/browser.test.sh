@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 # Exercises scripts/browser.mjs. The checks that drive a browser need
 # playwright-core installed (node browser.mjs install) and Chrome or Edge;
-# point FACTORY_TEST_BROWSER_STATE at the FACTORY_STATE_DIR that holds it, or
-# they use ~/.factory.
+# point DISPATCH_TEST_BROWSER_STATE at the DISPATCH_STATE_DIR that holds it, or
+# they use ~/.dispatch.
 # Run with: bash tests/browser.test.sh
 set -u
 
 native() { if command -v cygpath > /dev/null 2>&1; then cygpath -m "$1"; else echo "$1"; fi; }
 
-browser="$(native "$(cd "$(dirname "$0")/.." && pwd)/plugins/factory/scripts/browser.mjs")"
+browser="$(native "$(cd "$(dirname "$0")/.." && pwd)/plugins/dispatch/scripts/browser.mjs")"
 work="$(mktemp -d)"
 failures=0
 
@@ -27,16 +27,16 @@ if ! command -v node > /dev/null 2>&1; then
 fi
 
 # Without playwright-core, check and run say how to fix it.
-out=$(FACTORY_STATE_DIR="$(native "$work/empty")" node "$browser" check)
+out=$(DISPATCH_STATE_DIR="$(native "$work/empty")" node "$browser" check)
 status=$?
 check "check without playwright-core exits non-zero" [ "$status" -ne 0 ]
 check "check names the install command" contains "$out" "browser.mjs\" install"
 printf 'export default async () => {};\n' > "$work/noop.mjs"
-out=$(FACTORY_STATE_DIR="$(native "$work/empty")" node "$browser" run "$(native "$work/noop.mjs")")
+out=$(DISPATCH_STATE_DIR="$(native "$work/empty")" node "$browser" run "$(native "$work/noop.mjs")")
 check "run without playwright-core is an error" contains "$out" "RESULT: error"
 
-state="${FACTORY_TEST_BROWSER_STATE:-$HOME/.factory}"
-export FACTORY_STATE_DIR="$(native "$state")"
+state="${DISPATCH_TEST_BROWSER_STATE:-$HOME/.dispatch}"
+export DISPATCH_STATE_DIR="$(native "$state")"
 if ! node "$browser" check > /dev/null 2>&1; then
   echo "skip - no browser is set up in $state"
   rm -rf "$work"
@@ -67,7 +67,7 @@ for _ in 1 2 3 4 5 6 7 8 9 10; do
   curl -s -o /dev/null "http://127.0.0.1:$port/me" && break
   sleep 0.5
 done
-export FACTORY_URL="http://127.0.0.1:$port/"
+export DISPATCH_URL="http://127.0.0.1:$port/"
 
 printf '%s\n' \
   "export default async ({ person, url, shot, log }) => {" \
@@ -107,8 +107,8 @@ status=$?
 check "a script that throws is an error" contains "$out" "RESULT: error"
 check "an error exits non-zero" [ "$status" -ne 0 ]
 
-out=$(env -u FACTORY_URL node "$browser" run "$(native "$work/check.mjs")")
-check "url() without FACTORY_URL says how to set it" contains "$out" "isolate.sh start"
+out=$(env -u DISPATCH_URL node "$browser" run "$(native "$work/check.mjs")")
+check "url() without DISPATCH_URL says how to set it" contains "$out" "isolate.sh start"
 
 dir=$(node "$browser" scratch)
 check "scratch makes a folder" [ -d "$dir" ]

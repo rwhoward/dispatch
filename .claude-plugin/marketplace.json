@@ -1,16 +1,16 @@
 {
-  "name": "factory-marketplace",
+  "name": "dispatch-marketplace",
   "owner": {
-    "name": "factory contributors"
+    "name": "Dispatch contributors"
   },
   "metadata": {
-    "description": "Router + workers software factory for Claude Code."
+    "description": "Turns tracker tickets into reviewed pull requests with a router and isolated worker agents in Claude Code."
   },
   "plugins": [
     {
-      "name": "factory",
-      "source": "./plugins/factory",
-      "description": "Router + workers software factory with GitHub Issues and Azure DevOps Boards support."
+      "name": "dispatch",
+      "source": "./plugins/dispatch",
+      "description": "Turns tickets into reviewed pull requests with a router and worker agents. Works with GitHub Issues, Azure DevOps Boards, or a local folder."
     }
   ]
 }
